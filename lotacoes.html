@@ -37,8 +37,11 @@
 <div class="pn-largura">
 
 <div id="listaLots">
-    <h2 class="lt-titulo-pagina">Lotações geradas</h2>
-    <p class="lt-obs mb-3">Lotações salvas neste navegador.</p>
+    <section class="lt-hero lt-hero-sm">
+        <span class="lt-data"><i class="bi bi-journal-check"></i>Salvas neste navegador</span>
+        <h1>Lotações geradas</h1>
+        <p>Abra uma lotação para ver os professores e as aulas por semana de cada um.</p>
+    </section>
     <div class="lt-card" id="listaVazia"><p class="mb-0">Nenhuma lotação salva ainda. <a href="gerar.html">Gerar lotação</a>.</p></div>
     <div class="lt-card" id="tabelaLots" hidden>
         <div class="table-responsive">
@@ -51,11 +54,12 @@
 </div>
 
 <div id="detalheLot" hidden>
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 no-print">
-        <div>
-            <h2 class="lt-titulo-pagina mb-1" id="tituloLot"></h2>
-            <small class="lt-obs" id="subLot"></small>
-        </div>
+    <section class="lt-hero lt-hero-sm">
+        <span class="lt-data"><i class="bi bi-journal-check"></i>Lotação salva</span>
+        <h1 id="tituloLot"></h1>
+        <p id="subLot"></p>
+    </section>
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-3 no-print">
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary btn-sm" href="lotacoes.html">Voltar</a>
             <button class="btn btn-outline-success btn-sm" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>

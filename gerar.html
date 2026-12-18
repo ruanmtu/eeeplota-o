@@ -36,8 +36,11 @@
 <h1 class="visually-hidden">Gerar lotação</h1>
 <div class="pn-largura">
 
-<h2 class="lt-titulo-pagina">Gerar lotação</h2>
-<p class="lt-obs mb-3">Envie a matriz curricular em PDF. O sistema mostra quantas aulas por semana cada componente tem em cada série. Depois, escolha o professor de cada componente e salve a lotação.</p>
+<section class="lt-hero lt-hero-sm">
+    <span class="lt-data"><i class="bi bi-filetype-pdf"></i>Matriz curricular em PDF</span>
+    <h1>Gerar lotação</h1>
+    <p>Mostra quantas aulas por semana cada componente tem em cada série. Depois, escolha o professor de cada um e salve.</p>
+</section>
 
 <div class="row g-4">
     <div class="col-lg-4 no-print">
@@ -85,7 +88,7 @@
                     <small class="lt-obs" id="subRes"></small>
                 </div>
 
-                <h3 class="lt-subtitulo">Carga horária semanal da turma</h3>
+                <div class="lt-barra"><h3>Carga horária semanal da turma</h3></div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
                         <thead id="cabTabela"></thead>
@@ -95,7 +98,7 @@
                 </div>
 
                 <section class="lt-lotacao no-print" id="secLotacao">
-                    <h3 class="lt-subtitulo">Escolha o professor de cada componente</h3>
+                    <div class="lt-barra"><h3>Escolha o professor de cada componente</h3></div>
                     <div class="lt-obs mb-2" id="avisoSemProfs" hidden>Ainda não há professores cadastrados. <a href="professores.html">Cadastre os professores</a> e volte aqui.</div>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
@@ -115,7 +118,7 @@
 
         <section class="lt-card mt-4" id="secIndividual" hidden>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h3 class="lt-subtitulo mb-0">Lotação individual dos professores</h3>
+                <h3 class="lt-subtitulo mb-0 fs-5">Lotação individual dos professores</h3>
                 <button class="btn btn-outline-success btn-sm no-print" type="button" id="btImprimir"><i class="bi bi-printer me-1"></i>Imprimir</button>
             </div>
             <p class="lt-obs mb-3">Aulas por semana de cada professor, por série e semestre.</p>

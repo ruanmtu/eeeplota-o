@@ -36,14 +36,21 @@
 <h1 class="visually-hidden">Início</h1>
 <div class="pn-largura">
 
-<section class="lt-saudacao mb-4">
+<section class="lt-hero">
+    <span class="lt-data"><i class="bi bi-calendar3"></i><span id="dataHoje"></span></span>
     <h2 id="saudacao">Bem-vindo(a)!</h2>
-    <p>Sistema de lotação dos professores. Escolha uma opção abaixo.</p>
+    <p>Sistema de lotação dos professores · EEEP Venceslau Vieira Batista</p>
+    <div class="lt-chips">
+        <div class="lt-chip"><b id="nProfs">0</b>professores cadastrados</div>
+        <div class="lt-chip"><b id="nLots">0</b>lotações salvas</div>
+    </div>
 </section>
+
+<div class="lt-barra"><h3>Acesso rápido</h3></div>
 <div class="row g-3">
-    <div class="col-md-4"><a class="lt-atalho" href="gerar.html"><i class="bi bi-filetype-pdf"></i><strong>Gerar lotação</strong><span>Leia a matriz em PDF, escolha os professores e salve a lotação.</span></a></div>
-    <div class="col-md-4"><a class="lt-atalho" href="professores.html"><i class="bi bi-person-video3"></i><strong>Professores</strong><span id="contaProfs">Cadastre os professores para escolher na lotação.</span></a></div>
-    <div class="col-md-4"><a class="lt-atalho" href="lotacoes.html"><i class="bi bi-journal-check"></i><strong>Lotações geradas</strong><span id="contaLots">Lotações salvas neste navegador.</span></a></div>
+    <div class="col-md-4"><a class="lt-atalho" href="gerar.html"><span class="lt-ic"><i class="bi bi-filetype-pdf"></i></span><div><strong>Gerar lotação</strong><span>Leia a matriz em PDF e salve a lotação.</span></div><i class="bi bi-chevron-right lt-seta"></i></a></div>
+    <div class="col-md-4"><a class="lt-atalho" href="professores.html"><span class="lt-ic"><i class="bi bi-person-video3"></i></span><div><strong>Professores</strong><span>Cadastre os professores e veja as lotações de cada um.</span></div><i class="bi bi-chevron-right lt-seta"></i></a></div>
+    <div class="col-md-4"><a class="lt-atalho" href="lotacoes.html"><span class="lt-ic"><i class="bi bi-journal-check"></i></span><div><strong>Lotações geradas</strong><span>Abra, imprima ou exclua as lotações salvas.</span></div><i class="bi bi-chevron-right lt-seta"></i></a></div>
 </div>
 
 </div>

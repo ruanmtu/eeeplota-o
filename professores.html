@@ -36,13 +36,16 @@
 <h1 class="visually-hidden">Professores</h1>
 <div class="pn-largura">
 
-<h2 class="lt-titulo-pagina">Professores</h2>
-<p class="lt-obs mb-3">Cadastre os professores que aparecem na lotação. A lista fica salva neste navegador.</p>
+<section class="lt-hero lt-hero-sm">
+    <span class="lt-data"><i class="bi bi-person-video3"></i>Cadastro</span>
+    <h1>Professores</h1>
+    <p>Cadastre os professores que aparecem na lotação. A lista fica salva neste navegador.</p>
+</section>
 
 <div class="row g-4">
     <div class="col-lg-5">
         <form class="lt-card" id="formProf" onsubmit="return false">
-            <div class="lt-passo"><span class="lt-n">+</span>Novo professor</div>
+            <div class="lt-barra mt-0"><h3>Novo professor</h3></div>
             <div class="input-group mb-2">
                 <input class="form-control" type="text" id="novoProf" placeholder="Nome do professor" maxlength="120" autocomplete="off">
                 <button class="btn btn-success" type="button" id="btAddProf"><i class="bi bi-plus-lg me-1"></i>Adicionar</button>
@@ -52,7 +55,7 @@
         </form>
 
         <div class="lt-card mt-4">
-            <div class="lt-passo"><span class="lt-n">=</span>Professores cadastrados</div>
+            <div class="lt-barra mt-0"><h3>Professores cadastrados</h3></div>
             <ul class="list-unstyled mb-0" id="listaProfs"></ul>
         </div>
     </div>

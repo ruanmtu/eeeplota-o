@@ -3,12 +3,14 @@ import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, tabelaIte
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
-    const h = new Date().getHours();
+    const agora = new Date();
+    const h = agora.getHours();
     const sauda = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    $('saudacao').textContent = sauda + '! Bem-vindo(a) à lotação dos professores.';
-    const nProf = lerProfs().length, nLot = lerLots().length;
-    $('contaProfs').textContent = nProf ? nProf + ' professor(es) cadastrado(s).' : 'Cadastre os professores para escolher na lotação.';
-    $('contaLots').textContent = nLot ? nLot + ' lotação(ões) salva(s) neste navegador.' : 'Nenhuma lotação salva ainda.';
+    $('saudacao').textContent = sauda + '!';
+    const dataTxt = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('dataHoje').textContent = dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1);
+    $('nProfs').textContent = lerProfs().length;
+    $('nLots').textContent = lerLots().length;
 }
 
 /* ---------- Professores ---------- */
