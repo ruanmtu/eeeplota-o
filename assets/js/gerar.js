@@ -1,7 +1,7 @@
 /* Gerar lotação · lê as matrizes (um PDF com vários cursos), mostra tudo numa página e salva as lotações neste navegador. */
 import * as pdfjs from '../vendor/pdfjs/pdf.js';
 import { lerPaginasDoPdf, interpretarDocumento } from './lotacao_pdf.js?v=5';
-import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, linhasDoProfessor, cartaoModelo, botaoImprimirCartao } from './sistema.js?v=5';
+import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, linhasDoProfessor, cartaoModelo, botaoImprimirCartao } from './sistema.js?v=6';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.js', import.meta.url).href;
 
