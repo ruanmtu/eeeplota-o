@@ -1,29 +1,16 @@
-<?php
-/* Cabeçalho e rodapé padrão da escola (mesmo visual do painel e do site). */
-
-function cabecalho(string $titulo, string $ativo = ''): void
-{
-    $u = usuario_logado();
-    $atalhos = [
-        ['inicio', 'index.php', 'house-door', 'Início'],
-        ['gerar', 'gerar.php', 'filetype-pdf', 'Gerar lotação'],
-        ['professores', 'professores.php', 'person-video3', 'Professores'],
-        ['lotacoes', 'lotacoes.php', 'journal-check', 'Lotações geradas'],
-    ];
-    ?>
 <!doctype html>
 <html lang="pt-br">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title><?= e($titulo) ?> · Lotação · EEEP Venceslau</title>
+<title>Lotações geradas · Lotação · EEEP Venceslau</title>
 <link href="assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
 <link href="assets/css/fontes.css?v=3" rel="stylesheet">
 <link href="assets/vendor/icons/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/painel.css" rel="stylesheet">
 <link href="assets/css/padrao.css?v=4" rel="stylesheet">
-<link href="assets/css/lotacao.css?v=5" rel="stylesheet">
+<link href="assets/css/lotacao.css?v=6" rel="stylesheet">
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <meta name="theme-color" content="#0b4a20">
@@ -33,35 +20,51 @@ function cabecalho(string $titulo, string $ativo = ''): void
 <header class="pn-cab no-print">
     <div class="pn-barra">
         <div class="pn-largura pn-barra-linha">
-            <a class="pn-logo" href="index.php" aria-label="Início"><img src="assets/img/logo-branca.png" alt="EEEP Venceslau Vieira Batista" width="1400" height="451"></a>
-            <?php if ($u): ?>
+            <a class="pn-logo" href="index.html" aria-label="Início"><img src="assets/img/logo-branca.png" alt="EEEP Venceslau Vieira Batista" width="1400" height="451"></a>
             <nav class="pn-atalhos" aria-label="Atalhos">
-                <?php foreach ($atalhos as [$chave, $href, $icone, $rotulo]): ?>
-                    <a href="<?= $href ?>" class="<?= $ativo === $chave ? 'ativo' : '' ?>"><i class="bi bi-<?= $icone ?>"></i><span><?= $rotulo ?></span></a>
-                <?php endforeach; ?>
+                <a href="index.html" class=""><i class="bi bi-house-door"></i><span>Início</span></a>
+                <a href="gerar.html" class=""><i class="bi bi-filetype-pdf"></i><span>Gerar lotação</span></a>
+                <a href="professores.html" class=""><i class="bi bi-person-video3"></i><span>Professores</span></a>
+                <a href="lotacoes.html" class="ativo"><i class="bi bi-journal-check"></i><span>Lotações geradas</span></a>
             </nav>
-            <div class="ms-auto d-flex align-items-center gap-3 text-white">
-                <div class="small text-end lh-sm">
-                    <strong><?= e($u['nome_exibicao'] ?: $u['nome']) ?></strong><br>
-                    <span class="opacity-75"><?= e(nome_perfil($u['perfil'])) ?></span>
-                </div>
-                <a class="btn btn-sm btn-outline-light" href="logout.php"><i class="bi bi-box-arrow-right me-1"></i>Sair</a>
-            </div>
-            <?php endif; ?>
         </div>
     </div>
 </header>
 
 <div class="conteudo">
 <main class="area">
-<h1 class="visually-hidden"><?= e($titulo) ?></h1>
+<h1 class="visually-hidden">Lotações geradas</h1>
 <div class="pn-largura">
-    <?php
-}
 
-function rodape(string $scripts = ''): void
-{
-    ?>
+<div id="listaLots">
+    <h2 class="lt-titulo-pagina">Lotações geradas</h2>
+    <p class="lt-obs mb-3">Lotações salvas neste navegador.</p>
+    <div class="lt-card" id="listaVazia"><p class="mb-0">Nenhuma lotação salva ainda. <a href="gerar.html">Gerar lotação</a>.</p></div>
+    <div class="lt-card" id="tabelaLots" hidden>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Curso</th><th>Salva em</th><th class="text-center">Componentes</th><th class="text-center">Professores</th><th></th></tr></thead>
+                <tbody id="corpoLots"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="detalheLot" hidden>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 no-print">
+        <div>
+            <h2 class="lt-titulo-pagina mb-1" id="tituloLot"></h2>
+            <small class="lt-obs" id="subLot"></small>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="lotacoes.html">Voltar</a>
+            <button class="btn btn-outline-success btn-sm" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>
+            <button class="btn btn-outline-danger btn-sm" type="button" id="btExcluirLot"><i class="bi bi-trash me-1"></i>Excluir</button>
+        </div>
+    </div>
+    <div id="porProfLot"></div>
+</div>
+
 </div>
 </main>
 </div>
@@ -75,13 +78,13 @@ function rodape(string $scripts = ''): void
         </div>
         <nav class="rodape-col" aria-label="Navegação do rodapé">
             <h3>Navegação</h3>
-            <a href="index.php"><span class="rd-i"><i class="bi bi-house"></i></span>Início</a>
+            <a href="index.html"><span class="rd-i"><i class="bi bi-house"></i></span>Início</a>
             <a href="https://eeepvenceslau.com.br/"><span class="rd-i"><i class="bi bi-globe2"></i></span>Site da escola</a>
         </nav>
         <nav class="rodape-col" aria-label="Acesso rápido">
             <h3>Acesso rápido</h3>
-            <a href="gerar.php"><span class="rd-i"><i class="bi bi-filetype-pdf"></i></span>Gerar lotação</a>
-            <a href="lotacoes.php"><span class="rd-i"><i class="bi bi-journal-check"></i></span>Lotações geradas</a>
+            <a href="gerar.html"><span class="rd-i"><i class="bi bi-filetype-pdf"></i></span>Gerar lotação</a>
+            <a href="lotacoes.html"><span class="rd-i"><i class="bi bi-journal-check"></i></span>Lotações geradas</a>
         </nav>
         <nav class="rodape-col rodape-fale" aria-label="Fale com a escola">
             <h3>Fale com a escola</h3>
@@ -93,15 +96,13 @@ function rodape(string $scripts = ''): void
     </div>
     <div class="rodape-base">
         <div class="largura rodape-base-linha">
-            <span>© <?= date('Y') ?> EEEP Venceslau Vieira Batista | Todos os direitos reservados.</span>
+            <span>© 2026 EEEP Venceslau Vieira Batista | Todos os direitos reservados.</span>
             <span class="rodape-dev">Desenvolvido por <a href="https://www.instagram.com/ruanmtu_/" target="_blank" rel="noopener">Ruan Uchoa</a></span>
         </div>
     </div>
 </footer>
 
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<?= $scripts ?>
+<script type="module" src="assets/js/paginas.js"></script>
 </body>
 </html>
-    <?php
-}

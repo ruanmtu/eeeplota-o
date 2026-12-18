@@ -1,7 +1,7 @@
-# Sistema de lotação: página inicial em PHP e proteção de pastas e arquivos internos.
+# Site estático do sistema de lotação.
 Options -Indexes
-DirectoryIndex index.php
+DirectoryIndex index.html
 
-<FilesMatch "\.(sql|md|txt|log|ini|sh|bak)$">
+<FilesMatch "\.(md|txt|log|ini|sh|bak)$">
     Require all denied
 </FilesMatch>
