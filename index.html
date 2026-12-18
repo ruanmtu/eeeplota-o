@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotação por PDF · EEEP Venceslau Vieira Batista</title>
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+<link rel="stylesheet" href="assets/vendor/icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="assets/css/fontes.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/lotacao.css">
+</head>
+<body>
+
+<header class="lt-topo">
+    <div class="lt-largura lt-topo-linha">
+        <img src="assets/img/logo-escola-2026.png" alt="EEEP Venceslau Vieira Batista" class="lt-logo">
+        <div>
+            <strong>Lotação por PDF</strong>
+            <small>EEEP Venceslau Vieira Batista</small>
+        </div>
+    </div>
+</header>
+
+<main class="lt-largura lt-principal">
+    <section class="lt-intro">
+        <h1>Lotação dos professores</h1>
+        <p>Envie a matriz curricular em PDF, escolha a série e o semestre e veja as disciplinas com aulas por semana e horas-aula. Depois, indique o professor responsável por cada disciplina.</p>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <form class="lt-card" id="formLotacao" onsubmit="return false">
+                <div class="lt-passo"><span class="lt-n">1</span>PDF da matriz</div>
+                <input class="form-control mb-1" type="file" id="arquivoPdf" accept="application/pdf,.pdf">
+                <small class="lt-obs d-block mb-3">A leitura acontece no seu navegador. O PDF não é enviado para nenhum servidor.</small>
+
+                <div class="lt-passo"><span class="lt-n">2</span>Série</div>
+                <select class="form-select mb-3" id="selSerie" disabled>
+                    <option value="1">1ª série</option>
+                    <option value="2">2ª série</option>
+                    <option value="3">3ª série</option>
+                </select>
+
+                <div class="lt-passo"><span class="lt-n">3</span>Semestre</div>
+                <select class="form-select mb-3" id="selSemestre" disabled>
+                    <option value="both">1º e 2º semestres</option>
+                    <option value="1">1º semestre</option>
+                    <option value="2">2º semestre</option>
+                </select>
+
+                <div class="lt-passo"><span class="lt-n">4</span>Nome do curso</div>
+                <input class="form-control mb-3" type="text" id="inpCurso" placeholder="Preenchido ao ler o PDF" disabled>
+
+                <button class="btn btn-primary w-100" type="button" id="btLer" disabled>
+                    <i class="bi bi-file-earmark-text me-1"></i>Ler o PDF
+                </button>
+            </form>
+
+            <div class="lt-card mt-4">
+                <div class="lt-passo"><span class="lt-n">5</span>Professores</div>
+                <label class="form-label small lt-obs" for="txtProfs">Um nome por linha. Eles aparecem nas opções de lotação e ficam salvos neste navegador.</label>
+                <textarea class="form-control" id="txtProfs" rows="7" placeholder="Maria Silva&#10;João Souza"></textarea>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="lt-card" id="areaResultado">
+                <div class="text-center py-4" id="vazio">
+                    <i class="bi bi-filetype-pdf lt-icone-grande"></i>
+                    <h2 class="h5 mt-2">Nenhum PDF lido ainda</h2>
+                    <p class="lt-obs mb-0">Escolha o arquivo e clique em Ler o PDF. A tabela aparece aqui.</p>
+                    <p class="lt-erro mt-3 mb-0" id="erroLeitura" hidden></p>
+                </div>
+
+                <div id="resultado" hidden>
+                    <div id="conferencia" class="lt-aviso mb-3"></div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 mb-1" id="tituloRes"></h2>
+                            <small class="lt-obs" id="subRes"></small>
+                        </div>
+                        <button class="btn btn-success btn-sm" type="button" id="btBaixar">
+                            <i class="bi bi-download me-1"></i>Baixar JSON
+                        </button>
+                    </div>
+
+                    <h3 class="lt-subtitulo">Disciplinas e carga horária</h3>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead id="cabTabela"></thead>
+                            <tbody id="corpoTabela"></tbody>
+                            <tfoot id="rodapeTabela"></tfoot>
+                        </table>
+                    </div>
+
+                    <section class="lt-lotacao" id="secLotacao">
+                        <h3 class="lt-subtitulo">Lotação dos professores</h3>
+                        <p class="lt-obs mb-3">Indique o professor responsável por cada disciplina desta série.</p>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead><tr><th>Disciplina</th><th class="text-center">Total h/a</th><th>Professor(a) responsável</th></tr></thead>
+                                <tbody id="corpoLotacao"></tbody>
+                            </table>
+                        </div>
+                        <div class="lt-obs" id="resumoProf"></div>
+                    </section>
+
+                    <details class="mt-3">
+                        <summary class="lt-obs" style="cursor:pointer">Ver o JSON</summary>
+                        <pre class="lt-json mt-2" id="jsonPre"></pre>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="lt-rodape">
+    <div class="lt-largura">EEEP Venceslau Vieira Batista · Lotação por PDF</div>
+</footer>
+
+<script type="module" src="assets/js/lotacao_app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+/* Lotação por PDF · estilo da EEEP Venceslau (usa as cores e fontes do site da escola) */
+body { background: var(--creme, #f7f5ef); color: var(--tinta, #0f1f14); font-family: "Plus Jakarta Sans", system-ui, sans-serif; margin: 0; }
+.lt-largura { width: min(1240px, calc(100% - 40px)); margin-inline: auto; }
+
+.lt-topo { background: var(--verde-noite, #062a14); color: #fff; padding: 14px 0; border-bottom: 5px solid var(--verde-vivo, #1f9a3a); }
+.lt-topo-linha { display: flex; align-items: center; gap: 16px; }
+.lt-topo-linha strong { display: block; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; font-size: 1.15rem; }
+.lt-topo-linha small { color: #b8d9c2; font-size: .85rem; }
+.lt-logo { height: 52px; width: auto; background: #fff; border-radius: 10px; padding: 4px; }
+
+.lt-principal { padding: 32px 0 48px; }
+.lt-intro h1 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; font-size: 1.9rem; letter-spacing: -.02em; color: var(--verde-escuro, #0b4a20); margin: 0 0 6px; }
+.lt-intro p { color: var(--cinza, #6a786f); max-width: 70ch; margin: 0 0 24px; }
+
+.lt-card { background: #fff; border: 1px solid var(--linha, #e3e9e4); border-radius: 14px; padding: 22px; box-shadow: 0 1px 2px rgba(6,42,20,.04); }
+.lt-passo { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--verde-escuro, #0b4a20); margin: 14px 0 8px; }
+.lt-passo:first-child { margin-top: 0; }
+.lt-n { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--verde-vivo, #1f9a3a); color: #fff; font-size: .85rem; }
+.lt-obs { color: var(--cinza, #6a786f); font-size: .85rem; }
+.lt-icone-grande { font-size: 2.4rem; color: var(--verde-vivo, #1f9a3a); }
+.lt-erro { color: #a4261b; font-weight: 600; }
+.lt-subtitulo { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--verde-escuro, #0b4a20); margin: 18px 0 8px; }
+.lt-lotacao { border-top: 1px solid var(--linha, #e3e9e4); margin-top: 18px; padding-top: 6px; }
+
+.lt-aviso { border-radius: 12px; padding: 12px 14px; font-size: .9rem; }
+.lt-ok { border-left: 4px solid var(--verde-vivo, #1f9a3a); background: var(--verde-claro, #e7f4ea); }
+.lt-alerta { border-left: 4px solid var(--laranja, #f07c12); background: var(--laranja-claro, #fff1e3); }
+
+.lt-tag { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.lt-base { background: var(--verde-claro, #e7f4ea); color: var(--verde-escuro, #0b4a20); }
+.lt-tec { background: var(--laranja-claro, #fff1e3); color: var(--laranja-escuro, #d4650a); }
+.lt-div { background: #eef0ff; color: #3b3f9a; }
+.lt-total th { border-top: 2px solid var(--verde-vivo, #1f9a3a); }
+
+pre.lt-json { background: var(--verde-noite, #062a14); color: #d8f3df; border-radius: 12px; padding: 14px; max-height: 420px; overflow: auto; font-size: .8rem; }
+
+.lt-rodape { background: var(--verde-noite, #062a14); color: #cfe3d4; padding: 20px 0; margin-top: 24px; font-size: .9rem; text-align: center; }
+
+@media (max-width: 767px) { .lt-topo-linha small { display: none; } .lt-principal { padding-top: 20px; } }

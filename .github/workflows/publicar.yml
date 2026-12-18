@@ -1,9 +1,8 @@
-# Publica o código na Hostinger por FTP (lftp). Só roda manualmente:
+# Publica o site da lotação na Hostinger por FTP (lftp). Só roda manualmente:
 # em Actions › Publicar na Hostinger › Run workflow.
 # Segredos necessários: FTP_SERVIDOR, FTP_USUARIO, FTP_SENHA.
 # Variável opcional FTP_PASTA: pasta de destino (padrão: /public_html).
-# Envia só os arquivos novos ou alterados e NUNCA apaga nada no servidor,
-# nem toca em includes/config.php ou na pasta dados/.
+# Envia só os arquivos novos ou alterados e NUNCA apaga nada no servidor.
 name: Publicar na Hostinger
 
 on:
@@ -34,8 +33,5 @@ jobs:
             mkdir -fp '$D'; cd '$D'; \
             mirror -R --only-newer --parallel=1 --verbose \
               --exclude-glob .git --exclude-glob .github --exclude-glob LEIA-ME.md \
-              --exclude-glob dados --exclude-glob config.php \
-              --exclude-glob '*.png' --exclude-glob '*.jpg' --exclude-glob '*.jpeg' --exclude-glob '*.gif' \
-              --exclude-glob '*.webp' --exclude-glob '*.ico' --exclude-glob '*.pdf' \
-              --exclude-glob '*.woff' --exclude-glob '*.woff2' --exclude-glob '*.ttf' --exclude-glob '*.otf'; \
+              --exclude-glob config.php --exclude-glob dados; \
             bye" "$S"
