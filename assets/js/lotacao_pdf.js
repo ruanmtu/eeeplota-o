@@ -36,14 +36,15 @@ export function interpretarItens(itens) {
 
   /* 1) cabeçalho: a linha com 12 marcas S e T (6 pares: 1ª 1º sem, 1ª 2º sem, 2ª 1º sem, ...) */
   const marcas = planos.filter(i => i.str === 'S' || i.str === 'T');
-  const grupoCab = agrupaPorLinha(marcas).filter(l => l.itens.length >= 12)
+  const grupoCab = agrupaPorLinha(marcas).filter(l => l.itens.length >= 4 && l.itens.length % 4 === 0)
     .sort((a, b) => b.itens.length - a.itens.length || b.y - a.y)[0];
   if (!grupoCab) throw new Error('Não encontrei o cabeçalho S/T das séries e semestres. Confira se o PDF é do modelo da matriz.');
-  const cab = grupoCab.itens.map(i => ({ ...i, cx: i.x + (i.w || 0) / 2 })).sort((a, b) => a.cx - b.cx).slice(0, 12);
-  if (cab.length !== 12) throw new Error('O cabeçalho deveria ter 12 colunas (S e T de 2 semestres em 3 séries).');
-  const colunas = cab.map(c => ({ cx: c.cx, serie: Math.floor(cab.indexOf(c) / 4) + 1, semestre: (Math.floor(cab.indexOf(c) / 2) % 2) + 1, tipo: cab.indexOf(c) % 2 === 0 ? 'S' : 'T' }));
+  const cab = grupoCab.itens.map(i => ({ ...i, cx: i.x + (i.w || 0) / 2 })).sort((a, b) => a.cx - b.cx);
+  const N = cab.length;   // 4 colunas por série (S e T de cada semestre): 4 = 1 série, 8 = 2 séries, 12 = 3 séries
+  if (N % 4 !== 0 || N < 4) throw new Error('O cabeçalho S/T não tem um número de colunas válido (4, 8 ou 12).');
+  const colunas = cab.map((c, i) => ({ cx: c.cx, serie: Math.floor(i / 4) + 1, semestre: (Math.floor(i / 2) % 2) + 1, tipo: i % 2 === 0 ? 'S' : 'T' }));
   const yCab = grupoCab.y;
-  const cxMin = colunas[0].cx, cxMax = colunas[11].cx;
+  const cxMin = colunas[0].cx, cxMax = colunas[N - 1].cx;
 
   /* 2) linhas de dados: abaixo do cabeçalho */
   const abaixo = planos.filter(i => i.y < yCab - TOL_LINHA);
@@ -64,7 +65,7 @@ export function interpretarItens(itens) {
     if (!nome && numeros.length === 0) continue;
 
     // valores por coluna (0..11) e total (quando existir)
-    const valores = Array(12).fill(null);
+    const valores = Array(N).fill(null);
     let total = null;
     for (const n of numeros) {
       const cx = n.x + (n.w || 0) / 2;
@@ -94,13 +95,13 @@ export function interpretarItens(itens) {
     const sub = subtotais.find(s => s.bloco === b);
     if (!sub) { divergencias.push(`Subtotal de ${b} não encontrado`); continue; }
     const doBloco = componentes.filter(c => c.tipo === b);
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < N; k++) {
       const soma = doBloco.reduce((s, c) => s + (c.valores[k] || 0), 0);
       if (soma !== (sub.valores[k] || 0)) divergencias.push(`${b}: ${colunas[k].serie}ª série, ${colunas[k].semestre}º sem, ${colunas[k].tipo === 'S' ? 'aulas/sem' : 'h/a'}: somou ${soma}, o PDF diz ${sub.valores[k] || 0}`);
     }
   }
   if (geral) {
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < N; k++) {
       const soma = componentes.reduce((s, c) => s + (c.valores[k] || 0), 0);
       if (soma !== (geral.valores[k] || 0)) divergencias.push(`Total geral, coluna ${k + 1}: somou ${soma}, o PDF diz ${geral.valores[k] || 0}`);
     }
@@ -114,6 +115,7 @@ export function interpretarItens(itens) {
   return {
     curso,
     colunas,
+    series: N / 4,
     componentes: componentes.map(c => ({ ...c, valores: c.valores.map(v => v ?? 0), total: c.total })),
     subtotais,
     geral,
@@ -122,13 +124,71 @@ export function interpretarItens(itens) {
   };
 }
 
-/** Lê o PDF no navegador (pdf.js) e devolve os itens de texto da página 1 */
-export async function lerItensDoPdf(pdfjs, dados) {
+/** Lê todas as páginas do PDF e devolve, para cada página, a lista de itens de texto */
+export async function lerPaginasDoPdf(pdfjs, dados) {
   const doc = await pdfjs.getDocument({ data: dados, isEvalSupported: false }).promise;
-  const pagina = await doc.getPage(1);
-  const tc = await pagina.getTextContent();
-  return tc.items.map(it => {
-    const [a, b, , , e, f] = it.transform;
-    return { str: it.str, x: e, y: f, w: it.width, girado: Math.abs(b) > 0.01 };   // texto vertical (rótulos laterais)
-  });
+  const paginas = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const tc = await (await doc.getPage(n)).getTextContent();
+    paginas.push({ pagina: n, itens: tc.items.map(it => {
+      const [a, b, , , e, f] = it.transform;
+      return { str: it.str, x: e, y: f, w: it.width, girado: Math.abs(b) > 0.01 };   // texto vertical (rótulos laterais)
+    }) });
+  }
+  return paginas;
+}
+
+/** Lê o PDF (uma ou mais matrizes, uma por página). Páginas que não são matriz ficam de fora, com o motivo. */
+export function interpretarDocumento(paginas) {
+  const matrizes = [];
+  const ignoradas = [];
+  for (const { pagina, itens } of paginas) {
+    try {
+      const r = interpretarItens(itens);
+      if (!r.curso) { ignoradas.push({ pagina, motivo: 'Nome do curso não encontrado' }); continue; }
+      matrizes.push({ ...r, pagina });
+    } catch (erro) {
+      ignoradas.push({ pagina, motivo: erro.message });
+    }
+  }
+  return { cursos: montarCursos(matrizes), matrizes: matrizes.length, ignoradas };
+}
+
+const chaveCurso = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Junta as matrizes de um mesmo curso. Cada série vem da primeira matriz que a traz:
+ * um curso com matriz de 1ª e 2ª séries e outra de 3 séries usa a 3ª do documento de 3 séries.
+ */
+export function montarCursos(matrizes) {
+  const grupos = new Map();
+  for (const m of matrizes) {
+    const k = chaveCurso(m.curso);
+    if (!grupos.has(k)) grupos.set(k, { nome: m.curso, matrizes: [] });
+    grupos.get(k).matrizes.push(m);
+  }
+  const cursos = [];
+  for (const g of grupos.values()) {
+    const series = [];
+    const maxSerie = Math.max(...g.matrizes.map(m => m.series));
+    for (let s = 1; s <= maxSerie; s++) {
+      const origem = g.matrizes.find(m => m.series >= s);
+      if (!origem) continue;
+      const componentes = origem.componentes
+        .map(c => {
+          const a1 = c.valores[(s - 1) * 4] || 0, a2 = c.valores[(s - 1) * 4 + 2] || 0;
+          return { nome: c.nome, tipo: c.tipo, a1, a2 };
+        })
+        .filter(c => c.a1 || c.a2);
+      series.push({
+        serie: s,
+        origemPagina: origem.pagina,
+        componentes,
+        conferido: origem.divergencias.length === 0,
+        divergencias: origem.divergencias,
+      });
+    }
+    cursos.push({ nome: g.nome, series, documentos: g.matrizes.map(m => ({ pagina: m.pagina, series: m.series })) });
+  }
+  return cursos;
 }

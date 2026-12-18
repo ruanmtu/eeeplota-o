@@ -35,3 +35,8 @@ export function tabelaItens(itens) {
     const tabela = el('table', { className: 'table table-sm align-middle mb-0' }, cab, corpo);
     return el('div', { className: 'table-responsive' }, tabela);
 }
+
+/* Linha vazia para tabelas sem componentes */
+export function tabelaVazia(colunas) {
+    return el('tr', {}, el('td', { colSpan: colunas, className: 'lt-obs', textContent: 'Nenhum componente com aulas nesta série.' }));
+}

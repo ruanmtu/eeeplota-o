@@ -37,94 +37,53 @@
 <div class="pn-largura">
 
 <section class="lt-hero lt-hero-sm">
-    <span class="lt-data"><i class="bi bi-filetype-pdf"></i>Matriz curricular em PDF</span>
+    <span class="lt-data"><i class="bi bi-filetype-pdf"></i>Matrizes curriculares em PDF</span>
     <h1>Gerar lotação</h1>
-    <p>Mostra quantas aulas por semana cada componente tem em cada série. Depois, escolha o professor de cada um e salve.</p>
+    <p>Envie o PDF com as matrizes da escola. Os cursos e as séries aparecem numa página só: escolha o professor de cada componente.</p>
 </section>
 
-<div class="row g-4">
-    <div class="col-lg-4 no-print">
-        <form class="lt-card" id="formLotacao" onsubmit="return false">
-            <div class="lt-passo"><span class="lt-n">1</span>PDF da matriz</div>
-            <input class="form-control mb-1" type="file" id="arquivoPdf" accept="application/pdf,.pdf">
-            <small class="lt-obs d-block mb-3">A leitura acontece no seu navegador. O PDF não é enviado para nenhum servidor.</small>
-
-            <div class="lt-passo"><span class="lt-n">2</span>Série (turma)</div>
-            <select class="form-select mb-3" id="selSerie" disabled>
-                <option value="1">1ª série</option>
-                <option value="2">2ª série</option>
-                <option value="3">3ª série</option>
-            </select>
-
-            <div class="lt-passo"><span class="lt-n">3</span>Semestre</div>
-            <select class="form-select mb-3" id="selSemestre" disabled>
-                <option value="both">1º e 2º semestres</option>
-                <option value="1">1º semestre</option>
-                <option value="2">2º semestre</option>
-            </select>
-
-            <div class="lt-passo"><span class="lt-n">4</span>Nome do curso</div>
-            <input class="form-control mb-3" type="text" id="inpCurso" placeholder="Preenchido ao ler o PDF" disabled>
-
-            <button class="btn btn-primary w-100" type="button" id="btLer" disabled>
-                <i class="bi bi-file-earmark-text me-1"></i>Ler o PDF
-            </button>
-        </form>
+<div class="lt-card no-print mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-8">
+            <div class="lt-passo mt-0"><span class="lt-n">1</span>PDF com as matrizes</div>
+            <input class="form-control" type="file" id="arquivoPdf" accept="application/pdf,.pdf">
+            <small class="lt-obs">Uma matriz por página. A leitura acontece no seu navegador: o PDF não é enviado para nenhum servidor.</small>
+        </div>
+        <div class="col-lg-4">
+            <button class="btn btn-primary w-100" type="button" id="btLer" disabled><i class="bi bi-file-earmark-text me-1"></i>Ler as matrizes</button>
+        </div>
     </div>
+    <div class="lt-erro mt-3" id="erroLeitura" hidden></div>
+</div>
 
-    <div class="col-lg-8">
-        <div class="lt-card" id="areaResultado">
-            <div class="text-center py-4" id="vazio">
-                <i class="bi bi-filetype-pdf lt-icone-grande"></i>
-                <h2 class="h5 mt-2">Nenhum PDF lido ainda</h2>
-                <p class="lt-obs mb-0">Escolha o arquivo e clique em Ler o PDF. A tabela aparece aqui.</p>
-                <p class="lt-erro mt-3 mb-0" id="erroLeitura" hidden></p>
+<div class="lt-card text-center py-4" id="vazio">
+    <i class="bi bi-filetype-pdf lt-icone-grande"></i>
+    <h2 class="h5 mt-2">Nenhum PDF lido ainda</h2>
+    <p class="lt-obs mb-0">Escolha o arquivo e clique em Ler as matrizes. Os cursos aparecem aqui.</p>
+</div>
+
+<div id="resultado" hidden>
+    <div class="lt-card mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h2 class="h5 mb-1" id="resumoLeitura"></h2>
+                <small class="lt-obs" id="resumoDetalhe"></small>
             </div>
-
-            <div id="resultado" hidden>
-                <div id="conferencia" class="lt-aviso mb-3 no-print"></div>
-                <div class="mb-3">
-                    <h2 class="h5 mb-1" id="tituloRes"></h2>
-                    <small class="lt-obs" id="subRes"></small>
-                </div>
-
-                <div class="lt-barra"><h3>Carga horária semanal da turma</h3></div>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle">
-                        <thead id="cabTabela"></thead>
-                        <tbody id="corpoTabela"></tbody>
-                        <tfoot id="rodapeTabela"></tfoot>
-                    </table>
-                </div>
-
-                <section class="lt-lotacao no-print" id="secLotacao">
-                    <div class="lt-barra"><h3>Escolha o professor de cada componente</h3></div>
-                    <div class="lt-obs mb-2" id="avisoSemProfs" hidden>Ainda não há professores cadastrados. <a href="professores.html">Cadastre os professores</a> e volte aqui.</div>
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th>Componente</th><th class="text-center">Aulas/sem</th><th>Professor(a)</th></tr></thead>
-                            <tbody id="corpoLotacao"></tbody>
-                        </table>
-                    </div>
-                    <div class="lt-obs" id="resumoProf"></div>
-                </section>
-
-                <div class="d-flex flex-wrap align-items-center gap-3 mt-3 no-print">
-                    <button class="btn btn-success" type="button" id="btSalvar" disabled><i class="bi bi-check2-circle me-1"></i>Salvar lotação</button>
-                    <span id="avisoSalvar" class="lt-obs"></span>
-                </div>
+            <div class="d-flex gap-2 no-print">
+                <button class="btn btn-outline-success btn-sm" type="button" id="btImprimir"><i class="bi bi-printer me-1"></i>Imprimir</button>
+                <button class="btn btn-success btn-sm" type="button" id="btSalvar"><i class="bi bi-check2-circle me-1"></i>Salvar lotações</button>
             </div>
         </div>
-
-        <section class="lt-card mt-4" id="secIndividual" hidden>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h3 class="lt-subtitulo mb-0 fs-5">Lotação individual dos professores</h3>
-                <button class="btn btn-outline-success btn-sm no-print" type="button" id="btImprimir"><i class="bi bi-printer me-1"></i>Imprimir</button>
-            </div>
-            <p class="lt-obs mb-3">Aulas por semana de cada professor, por série e semestre.</p>
-            <div id="individual"></div>
-        </section>
+        <div class="lt-obs mt-2" id="avisoSalvar"></div>
+        <div class="lt-aviso mt-3" id="avisoIgnoradas" hidden></div>
     </div>
+
+    <div id="cursosLista"></div>
+
+    <section class="lt-card mt-4" id="secIndividual" hidden>
+        <div class="lt-barra mt-0"><h3>Lotação individual dos professores</h3></div>
+        <div id="individual"></div>
+    </section>
 </div>
 
 </div>
