@@ -80,3 +80,31 @@ export function tabelaPorSemestre(linhas) {
         el('th', { className: 'text-center', textContent: 'Aulas/sem' })));
     return el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' }, cabeca, corpo, rod));
 }
+
+/* Imprime só este cartão (um professor), com o botão "Imprimir" da própria lotação */
+export function botaoImprimirCartao(cartao) {
+    const b = el('button', { type: 'button', className: 'btn btn-outline-success btn-sm no-print btn-imprimir', textContent: 'Imprimir' });
+    b.addEventListener('click', () => {
+        cartao.classList.add('alvo-impressao');
+        document.body.classList.add('imprimindo-um');
+        window.addEventListener('afterprint', () => {
+            cartao.classList.remove('alvo-impressao');
+            document.body.classList.remove('imprimindo-um');
+        }, { once: true });
+        window.print();
+        cartao.classList.remove('alvo-impressao');
+        document.body.classList.remove('imprimindo-um');
+    });
+    return b;
+}
+
+/* Coloca o botão "Imprimir" em cada cartão marcado como imprimível */
+export function ativarImpressao(raiz = document) {
+    raiz.querySelectorAll('.cartao-imprimivel').forEach(c => {
+        if (c.querySelector('.btn-imprimir')) return;
+        const cab = c.querySelector(':scope > .lt-prof-cab') || c;
+        const b = botaoImprimirCartao(c);
+        b.classList.add('btn-imprimir');
+        cab.append(b);
+    });
+}

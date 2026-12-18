@@ -1,7 +1,7 @@
 /* Gerar lotação · lê as matrizes (um PDF com vários cursos), mostra tudo numa página e salva as lotações neste navegador. */
 import * as pdfjs from '../vendor/pdfjs/pdf.js';
-import { lerPaginasDoPdf, interpretarDocumento } from './lotacao_pdf.js';
-import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, porProfessor, tabelaPorSemestre } from './sistema.js';
+import { lerPaginasDoPdf, interpretarDocumento } from './lotacao_pdf.js?v=4';
+import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, porProfessor, tabelaPorSemestre, botaoImprimirCartao } from './sistema.js?v=4';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.js', import.meta.url).href;
 
@@ -172,15 +172,17 @@ function renderIndividual() {
     [...porProf.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, lista]) => {
         const t1 = lista.filter(i => i.sem === 1).reduce((t, i) => t + i.aulas, 0);
         const t2 = lista.filter(i => i.sem === 2).reduce((t, i) => t + i.aulas, 0);
-        area.append(el('div', { className: 'lt-prof' },
-            el('div', { className: 'lt-prof-cab' }, el('h4', { textContent: nome }),
-                el('small', { className: 'lt-obs', textContent: 'Total por semana: ' + t1 + ' aulas (1º sem) · ' + t2 + ' (2º sem)' })),
+        const cartao = el('div', { className: 'lt-prof cartao-imprimivel' });
+        cartao.append(el('div', { className: 'lt-prof-cab' }, el('h4', { textContent: nome }),
+            el('small', { className: 'lt-obs', textContent: 'Total por semana: ' + t1 + ' aulas (1º sem) · ' + t2 + ' (2º sem)' }), botaoImprimirCartao(cartao)));
+        cartao.append(
             el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
                 el('thead', {}, el('tr', {}, el('th', { textContent: 'Curso' }), el('th', { textContent: 'Série' }), el('th', { textContent: 'Componente' }),
                     el('th', { className: 'text-center', textContent: 'Semestre' }), el('th', { className: 'text-center', textContent: 'Aulas/sem' }))),
                 el('tbody', {}, ...lista.map(i => el('tr', {},
                     el('td', { textContent: i.curso }), el('td', { textContent: i.serie + 'ª' }), el('td', { textContent: i.componente }),
-                    el('td', { className: 'text-center', textContent: i.sem + 'º' }), el('td', { className: 'text-center fw-bold', textContent: i.aulas }))))))));
+                    el('td', { className: 'text-center', textContent: i.sem + 'º' }), el('td', { className: 'text-center fw-bold', textContent: i.aulas })))))));
+        area.append(cartao);
     });
 }
 

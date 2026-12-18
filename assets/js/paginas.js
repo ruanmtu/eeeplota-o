@@ -1,5 +1,5 @@
 /* Início, Professores e Lotações geradas. */
-import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre } from './sistema.js';
+import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre, ativarImpressao } from './sistema.js?v=4';
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
@@ -65,12 +65,14 @@ if ($('listaProfs')) {
         partes.forEach(({ lot, linhas }) => {
             const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
             const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
-            corpo.append(el('div', { className: 'mb-3' },
+            corpo.append(el('div', { className: 'mb-3 cartao-imprimivel' },
                 el('div', { className: 'lt-prof-cab' },
                     el('strong', { textContent: lot.curso }),
                     el('small', { className: 'lt-obs', textContent: 'Salva em ' + dataCurta(lot.criado_em) + ' · ' + t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
                 tabelaPorSemestre(linhas)));
         });
+        ativarImpressao(area);
+        ativarImpressao(corpo);
     };
     desenhar();
 }
@@ -106,7 +108,7 @@ if ($('listaLots')) {
         [...porProfessor(lot).entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, linhas]) => {
             const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
             const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
-            area.append(el('section', { className: 'lt-card mb-3' },
+            area.append(el('section', { className: 'lt-card mb-3 cartao-imprimivel' },
                 el('div', { className: 'lt-prof-cab' }, el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
                     el('small', { className: 'lt-obs', textContent: t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
                 tabelaPorSemestre(linhas)));

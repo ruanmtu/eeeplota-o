@@ -92,3 +92,8 @@ pre.lt-json { background: var(--verde-noite, #062a14); color: #d8f3df; border-ra
 
 /* Atalhos do cabeçalho visíveis em telas médias e grandes */
 @media (min-width: 768px) { .pn-cab .pn-atalhos { display: flex !important; margin-left: auto; } }
+
+/* Impressão de um professor só: esconde os outros cartões */
+body.imprimindo-um .cartao-imprimivel:not(.alvo-impressao) { display: none !important; }
+body.imprimindo-um .lt-hero, body.imprimindo-um .lt-barra { display: none !important; }
+body.imprimindo-um .alvo-impressao { break-inside: avoid; }
