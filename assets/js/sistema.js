@@ -125,25 +125,30 @@ export function linhasDoProfessor(itens, nome) {
 
 /* Quadro da carga horária definitiva do professor (modelo da escola), com o nome dele */
 export function cartaoModelo(nome, linhas) {
-    const comps = [...new Set(linhas.map(l => l.componente))];
-    const titulo = 'CARGA HORÁRIA DEFINITIVA - ' + (comps.join(' / ') || 'SEM COMPONENTE').toUpperCase();
+    const dois = n => String(n).padStart(2, '0');
+    const traco = v => (v ? dois(v) : '-');
     const t1 = linhas.reduce((t, l) => t + l.a1, 0);
     const t2 = linhas.reduce((t, l) => t + l.a2, 0);
-    const traco = v => (v ? v : '-');
+    const titulo = 'CARÊNCIA DEFINITIVA - ' + nome.toUpperCase();
     const corpo = el('tbody', {}, ...linhas.map(l => el('tr', {},
-        el('td', { className: 'cm-turma' }, el('div', { textContent: l.serie + 'ª SÉRIE' }), l.curso ? el('small', { textContent: l.curso }) : ''),
-        el('td', { className: 'cm-ch', textContent: traco(l.a1) }),
-        el('td', { textContent: l.a1 ? l.componente : '-' }),
-        el('td', { className: 'cm-ch', textContent: traco(l.a2) }),
-        el('td', { textContent: l.a2 ? l.componente : '-' }))));
+        el('td', { className: 'cm-turma', textContent: l.serie + 'ª' }),
+        el('td', { className: 'cm-ch cm-s1', textContent: traco(l.a1) }),
+        el('td', { className: 'cm-s1', textContent: l.a1 ? l.componente.toUpperCase() : '-' }),
+        el('td', { className: 'cm-ch cm-s2', textContent: traco(l.a2) }),
+        el('td', { className: 'cm-s2', textContent: l.a2 ? l.componente.toUpperCase() : '-' }))));
     const rodape = el('tfoot', {}, el('tr', { className: 'cm-total' },
-        el('td', { textContent: 'TOTAL' }), el('td', { className: 'cm-ch', textContent: t1 }), el('td', {}),
-        el('td', { className: 'cm-ch', textContent: t2 }), el('td', {})));
-    const cabeca = el('thead', {},
-        el('tr', {}, el('th', { rowSpan: 2, textContent: 'TURMA' }), el('th', { colSpan: 2, textContent: '1º SEMESTRE' }), el('th', { colSpan: 2, textContent: '2º SEMESTRE' })),
-        el('tr', {}, el('th', { className: 'cm-ch', textContent: 'CH' }), el('th', { textContent: 'DISCIPLINA' }), el('th', { className: 'cm-ch', textContent: 'CH' }), el('th', { textContent: 'DISCIPLINA' })));
+        el('td', { textContent: 'TOTAL' }),
+        el('td', { className: 'cm-ch', textContent: dois(t1) }),
+        el('td', {}),
+        el('td', { className: 'cm-ch', textContent: dois(t2) }),
+        el('td', {})));
+    const cabeca = el('thead', {}, el('tr', {},
+        el('th', { textContent: 'TURMA' }),
+        el('th', { className: 'cm-ch', textContent: 'CH' }),
+        el('th', { textContent: '1º SEMESTRE' }),
+        el('th', { className: 'cm-ch', textContent: 'CH' }),
+        el('th', { textContent: '2º SEMESTRE' })));
     return el('div', { className: 'cm-doc' },
-        el('h4', { textContent: titulo }),
-        el('div', { className: 'cm-prof', textContent: 'PROFESSOR(A): ' + nome.toUpperCase() }),
+        el('div', { className: 'cm-titulo', textContent: titulo }),
         el('table', { className: 'cm-tabela' }, cabeca, corpo, rodape));
 }

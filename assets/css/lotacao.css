@@ -98,14 +98,16 @@ body.imprimindo-um .cartao-imprimivel:not(.alvo-impressao) { display: none !impo
 body.imprimindo-um .lt-hero, body.imprimindo-um .lt-barra { display: none !important; }
 body.imprimindo-um .alvo-impressao { break-inside: avoid; }
 
-/* Quadro da carga horária definitiva (modelo da escola, em preto e branco) */
-.cm-doc { background: #fff; color: #000; font-family: Arial, "Liberation Sans", Helvetica, sans-serif; padding: 18px 16px; border: 1px solid #bbb; border-radius: 6px; }
-.cm-doc h4 { font-size: 1rem; font-weight: 700; text-align: center; margin: 0 0 6px; }
-.cm-doc .cm-prof { text-align: center; font-size: .9rem; margin-bottom: 12px; }
-.cm-tabela { width: 100%; border-collapse: collapse; font-size: .85rem; }
-.cm-tabela th, .cm-tabela td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
-.cm-tabela th { text-align: center; font-weight: 700; }
-.cm-tabela .cm-ch { text-align: center; width: 52px; }
-.cm-tabela .cm-turma small { display: block; color: #333; font-size: .72rem; }
-.cm-tabela .cm-total td { font-weight: 700; }
-@media print { .cm-doc { border: 0; padding: 0; } }
+/* Quadro da carga horária definitiva: modelo da escola (planilha, com as cores do modelo) */
+.cm-doc { background: #fff; color: #000; font-family: Calibri, Carlito, "Liberation Sans", Arial, sans-serif; font-size: 13px; padding: 14px 12px; }
+.cm-titulo { border: 1px solid #000; text-align: center; font-weight: 700; padding: 6px; margin-bottom: 14px; }
+.cm-tabela { width: 100%; border-collapse: collapse; }
+.cm-tabela th, .cm-tabela td { border: 1px solid #000; padding: 3px 6px; text-align: left; }
+.cm-tabela thead th { background: #ffff00; font-weight: 700; }
+.cm-tabela .cm-ch { text-align: center; width: 48px; }
+.cm-tabela .cm-turma { width: 60px; }
+.cm-tabela .cm-s1 { background: #fce4d6; }
+.cm-tabela .cm-s2 { background: #e2efda; }
+.cm-tabela thead th.cm-ch, .cm-tabela thead th:nth-child(3) { background: #ffff00; }
+.cm-tabela .cm-total td { background: #ffff00; font-weight: 700; }
+@media print { .cm-doc { padding: 0; } }
