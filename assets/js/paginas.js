@@ -1,5 +1,5 @@
 /* Início, Professores e Lotações geradas. */
-import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta } from './sistema.js';
+import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, tabelaItens } from './sistema.js';
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
@@ -61,17 +61,13 @@ if ($('listaProfs')) {
         });
         if (!linhas.length) { corpo.append(el('p', { className: 'lt-obs mb-0', textContent: 'Ainda não aparece em nenhuma lotação salva.' })); return; }
         linhas.forEach(({ lot, itens }) => {
-            const tot1 = itens.reduce((t, i) => t + i.a1, 0), tot2 = itens.reduce((t, i) => t + i.a2, 0);
+            const tot1 = itens.reduce((t, i) => t + i.a1, 0);
+            const tot2 = itens.reduce((t, i) => t + i.a2, 0);
             corpo.append(el('div', { className: 'mb-3' },
                 el('div', { className: 'lt-prof-cab' },
                     el('strong', { textContent: lot.curso }),
                     el('small', { className: 'lt-obs', textContent: 'Salva em ' + dataCurta(lot.criado_em) + ' · ' + tot1 + ' aulas/sem (1º) · ' + tot2 + ' (2º)' })),
-                el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
-                    el('thead', {}, el('tr', {}, el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
-                        el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }), el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }))),
-                    el('tbody', {}, ...itens.map(i => el('tr', {},
-                        el('td', { textContent: i.serie + 'ª série' }), el('td', { textContent: i.componente }),
-                        el('td', { className: 'text-center', textContent: i.a1 || '—' }), el('td', { className: 'text-center', textContent: i.a2 || '—' })))))));
+                tabelaItens(itens)));
         });
     };
     desenhar();
@@ -115,14 +111,10 @@ if ($('listaLots')) {
             itens.sort((a, b) => a.serie - b.serie || a.componente.localeCompare(b.componente, 'pt-BR'));
             const t1 = itens.reduce((t, i) => t + i.a1, 0), t2 = itens.reduce((t, i) => t + i.a2, 0);
             area.append(el('section', { className: 'lt-card mb-3' },
-                el('div', { className: 'lt-prof-cab' }, el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
+                el('div', { className: 'lt-prof-cab' },
+                    el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
                     el('small', { className: 'lt-obs', textContent: t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
-                el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
-                    el('thead', {}, el('tr', {}, el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
-                        el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }), el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }))),
-                    el('tbody', {}, ...itens.map(i => el('tr', {},
-                        el('td', { textContent: i.serie + 'ª série' }), el('td', { textContent: i.componente }),
-                        el('td', { className: 'text-center', textContent: i.a1 || '—' }), el('td', { className: 'text-center', textContent: i.a2 || '—' }))))))));
+                tabelaItens(itens)));
         });
         $('btExcluirLot').onclick = () => {
             if (!confirm('Excluir esta lotação salva neste navegador?')) return;

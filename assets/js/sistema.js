@@ -17,3 +17,21 @@ export function el(tag, props = {}, ...filhos) {
 }
 
 export const dataCurta = iso => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+/* Tabela de turmas e componentes com as aulas por semana de cada semestre */
+export function tabelaItens(itens) {
+    const cab = el('thead', {}, el('tr', {},
+        el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
+        el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }),
+        el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' })));
+    const corpo = el('tbody');
+    itens.forEach(i => {
+        corpo.append(el('tr', {},
+            el('td', { textContent: i.serie + 'ª série' }),
+            el('td', { textContent: i.componente }),
+            el('td', { className: 'text-center', textContent: i.a1 || '—' }),
+            el('td', { className: 'text-center', textContent: i.a2 || '—' })));
+    });
+    const tabela = el('table', { className: 'table table-sm align-middle mb-0' }, cab, corpo);
+    return el('div', { className: 'table-responsive' }, tabela);
+}
