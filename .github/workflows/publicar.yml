@@ -1,8 +1,9 @@
-# Publica o código na Hostinger por FTP. Só roda manualmente:
+# Publica o código na Hostinger por FTP (lftp). Só roda manualmente:
 # em Actions › Publicar na Hostinger › Run workflow.
-# Antes do primeiro uso, crie em Settings › Secrets: FTP_SERVIDOR, FTP_USUARIO, FTP_SENHA.
-# A pasta de destino vem de Settings › Variables (FTP_PASTA); se não existir, usa a padrão abaixo.
-# Envia só os arquivos que mudaram e NUNCA apaga nada no servidor, nem toca em includes/config.php ou dados/.
+# Segredos necessários: FTP_SERVIDOR, FTP_USUARIO, FTP_SENHA.
+# Variável opcional FTP_PASTA: pasta de destino (padrão: /public_html).
+# Envia só os arquivos novos ou alterados e NUNCA apaga nada no servidor,
+# nem toca em includes/config.php ou na pasta dados/.
 name: Publicar na Hostinger
 
 on:
@@ -18,31 +19,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Instalar lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null
+
       - name: Enviar por FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVIDOR }}
-          username: ${{ secrets.FTP_USUARIO }}
-          password: ${{ secrets.FTP_SENHA }}
-          protocol: ftp     # o FTPS da Hostinger derruba o canal de dados; FTP comum funciona
-          port: 21
-          server-dir: ${{ vars.FTP_PASTA || '/domains/eeepvenceslau.com.br/public_html/' }}
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            LEIA-ME.md
-            dados/**
-            includes/config.php
-            **/*.png
-            **/*.jpg
-            **/*.jpeg
-            **/*.gif
-            **/*.webp
-            **/*.ico
-            **/*.pdf
-            **/*.woff
-            **/*.woff2
-            **/*.ttf
-            **/*.otf
+        env:
+          S: ${{ secrets.FTP_SERVIDOR }}
+          U: ${{ secrets.FTP_USUARIO }}
+          P: ${{ secrets.FTP_SENHA }}
+          D: ${{ vars.FTP_PASTA || '/public_html' }}
+        run: |
+          set -e
+          lftp -u "$U","$P" -e "set ftp:ssl-allow no; set net:max-retries 5; set net:timeout 30; set ftp:passive-mode yes; \
+            mkdir -fp '$D'; cd '$D'; \
+            mirror -R --only-newer --parallel=2 --verbose \
+              --exclude-glob .git --exclude-glob .github --exclude-glob LEIA-ME.md \
+              --exclude-glob dados --exclude-glob config.php \
+              --exclude-glob '*.png' --exclude-glob '*.jpg' --exclude-glob '*.jpeg' --exclude-glob '*.gif' \
+              --exclude-glob '*.webp' --exclude-glob '*.ico' --exclude-glob '*.pdf' \
+              --exclude-glob '*.woff' --exclude-glob '*.woff2' --exclude-glob '*.ttf' --exclude-glob '*.otf'; \
+            bye" "$S"
