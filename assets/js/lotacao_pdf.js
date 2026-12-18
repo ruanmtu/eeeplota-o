@@ -8,6 +8,7 @@
 const TOL_LINHA = 3;          // pontos: itens na mesma linha de texto
 const TOL_COLUNA = 12;        // pontos: distância máxima entre o centro de um número e o centro do cabeçalho
 const NOME_MAX_X_MARGEM = 15; // pontos: a coluna de nomes termina antes da primeira coluna S
+const TOL_NOME_LINHA = 6.5;   // pontos: parte de nome que quebra em outra linha, até esta distância da linha de valores
 
 const ehNumero = s => /^\d{1,3}(\.\d{3})+$|^\d+$/.test(s);
 const paraNumero = s => parseInt(s.replace(/\./g, ''), 10);
@@ -58,10 +59,25 @@ export function interpretarItens(itens) {
   let geral = null;
   const avisos = [];
 
-  for (const l of linhas) {
-    const nomeItens = l.itens.filter(i => !ehNumero(i.str) && i.x + (i.w || 0) / 2 < cxMin - NOME_MAX_X_MARGEM);
-    const nome = arrumaNome(nomeItens.sort((a, b) => a.x - b.x).map(i => i.str).join(' '));
-    const numeros = l.itens.filter(i => ehNumero(i.str));
+  /* Nome que quebra em duas linhas: a parte sem valores vai para a linha de valores mais próxima */
+  const infos = linhas.map(l => ({
+    l, y: l.y,
+    numeros: l.itens.filter(i => ehNumero(i.str)),
+    nomeItens: l.itens.filter(i => !ehNumero(i.str) && i.x + (i.w || 0) / 2 < cxMin - NOME_MAX_X_MARGEM),
+    extra: [],
+  }));
+  const comNumero = infos.filter(r => r.numeros.length);
+  for (const r of infos.filter(r => !r.numeros.length && r.nomeItens.length)) {
+    let alvo = null, d = Infinity;
+    for (const c of comNumero) { const dd = Math.abs(c.y - r.y); if (dd < d) { d = dd; alvo = c; } }
+    if (alvo && d <= TOL_NOME_LINHA) alvo.extra.push(...r.nomeItens);
+  }
+
+  for (const r of infos) {
+    const l = r;
+    const nomeItens = [...r.nomeItens, ...r.extra];
+    const nome = arrumaNome(nomeItens.sort((a, b) => (b.y - a.y) || (a.x - b.x)).map(i => i.str).join(' '));
+    const numeros = r.numeros;
     if (!nome && numeros.length === 0) continue;
 
     // valores por coluna (0..11) e total (quando existir)
@@ -81,7 +97,7 @@ export function interpretarItens(itens) {
       bloco = Math.min(bloco + 1, blocos.length - 1);
       continue;
     }
-    if (/TOTAL GERAL/i.test(nome) || (!nome && bloco === blocos.length - 1 && numeros.length)) {
+    if (/^TOTAL(\s+GERAL)?$/i.test(nome) || (!nome && bloco === blocos.length - 1 && numeros.length)) {
       geral = { valores, total };
       continue;
     }
@@ -107,13 +123,18 @@ export function interpretarItens(itens) {
     }
   }
 
-  /* 4) curso: linha do título, ex.: "CURSO TÉCNICO DE NÍVEL MÉDIO EM ..." */
-  const titulo = planos.find(i => i.str.toUpperCase() === 'CURSO' && planos.some(j => /TÉCNICO|TECNICO/i.test(j.str) && Math.abs(j.y - i.y) <= TOL_LINHA));
-  const curso = titulo ? arrumaNome(planos.filter(i => Math.abs(i.y - titulo.y) <= TOL_LINHA && i.x >= titulo.x - 1)
-    .sort((a, b) => a.x - b.x).map(i => i.str).join(' ')) : '';
+  /* 4) cabeçalho: nome do curso e as séries listadas em "TURMAS INICIADAS EM ... (1ª-2ª Séries)" */
+  const blocoTitulo = planos.filter(i => i.y > yCab + TOL_LINHA).sort((a, b) => b.y - a.y || a.x - b.x).map(i => i.str).join(' ');
+  const textoTitulo = arrumaNome(blocoTitulo);
+  const mCurso = textoTitulo.match(/CURSO\s+T[ÉE]CNICO\s+DE\s+N[ÍI]VEL\s+M[ÉE]DIO\s+EM\s+(.+?)(?=\s+TURMAS|\s+COMPONENTES|$)/i);
+  const curso = mCurso ? 'CURSO TÉCNICO DE NÍVEL MÉDIO EM ' + mCurso[1].trim() : '';
+  const mTurmas = textoTitulo.match(/TURMAS\s+INICIADAS\s+EM\s+[^()]*\(([^)]*)\)/i);
+  const seriesTurmas = mTurmas ? [...new Set([...mTurmas[1].matchAll(/([1-9])\s*ª/g)].map(m => Number(m[1])))].sort() : [];
+  const turmas = { series: seriesTurmas, texto: mTurmas ? mTurmas[0] : '', cursoNovo: /curso\s+novo/i.test(textoTitulo) };
 
   return {
     curso,
+    turmas,
     colunas,
     series: N / 4,
     componentes: componentes.map(c => ({ ...c, valores: c.valores.map(v => v ?? 0), total: c.total })),
@@ -154,7 +175,9 @@ export function interpretarDocumento(paginas) {
   return { cursos: montarCursos(matrizes), matrizes: matrizes.length, ignoradas };
 }
 
-const chaveCurso = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const chaveCurso = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/DESENV\./g, 'DESENVOLVIMENTO').replace(/INTLIGENCIA/g, 'INTELIGENCIA')
+    .replace(/\s+/g, ' ').trim();
 
 /**
  * Junta as matrizes de um mesmo curso. Cada série vem da primeira matriz que a traz:
@@ -165,30 +188,38 @@ export function montarCursos(matrizes) {
   for (const m of matrizes) {
     const k = chaveCurso(m.curso);
     if (!grupos.has(k)) grupos.set(k, { nome: m.curso, matrizes: [] });
-    grupos.get(k).matrizes.push(m);
+    const g = grupos.get(k);
+    if (m.curso.length > g.nome.length) g.nome = m.curso;   // guarda o nome mais completo
+    g.matrizes.push(m);
   }
   const cursos = [];
   for (const g of grupos.values()) {
     const series = [];
     const maxSerie = Math.max(...g.matrizes.map(m => m.series));
     for (let s = 1; s <= maxSerie; s++) {
-      const origem = g.matrizes.find(m => m.series >= s);
+      // prefere a matriz que lista a série no cabeçalho de turmas; se nenhuma lista, usa a que tem a coluna
+      const listadas = g.matrizes.filter(m => m.turmas.series.includes(s) && m.series >= s);
+      const origem = listadas[0] || g.matrizes.find(m => m.series >= s);
       if (!origem) continue;
       const componentes = origem.componentes
-        .map(c => {
-          const a1 = c.valores[(s - 1) * 4] || 0, a2 = c.valores[(s - 1) * 4 + 2] || 0;
-          return { nome: c.nome, tipo: c.tipo, a1, a2 };
-        })
+        .map(c => ({ nome: c.nome, tipo: c.tipo, a1: c.valores[(s - 1) * 4] || 0, a2: c.valores[(s - 1) * 4 + 2] || 0 }))
         .filter(c => c.a1 || c.a2);
+      if (!componentes.length) continue;
       series.push({
         serie: s,
+        naTurma: listadas.length > 0,          // o cabeçalho da matriz diz que esta série está em turmas
         origemPagina: origem.pagina,
         componentes,
         conferido: origem.divergencias.length === 0,
         divergencias: origem.divergencias,
       });
     }
-    cursos.push({ nome: g.nome, series, documentos: g.matrizes.map(m => ({ pagina: m.pagina, series: m.series })) });
+    cursos.push({
+      nome: g.nome,
+      series,
+      cursoNovo: g.matrizes.some(m => m.turmas.cursoNovo),
+      documentos: g.matrizes.map(m => ({ pagina: m.pagina, series: m.series, turmas: m.turmas.texto })),
+    });
   }
   return cursos;
 }

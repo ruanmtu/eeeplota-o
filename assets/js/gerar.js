@@ -13,6 +13,9 @@ let nomeArquivo = '';
 /* "curso|série|componente|semestre" -> nome do professor */
 const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || '[]'));
 const salvarRascunho = () => localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify([...indicacoes]));
+/* séries que serão geradas, por curso (marcadas conforme o cabeçalho "TURMAS INICIADAS EM" da matriz) */
+const escolhidas = new Map();
+const seriesAtivas = curso => curso.series.filter(s => (escolhidas.get(curso.nome) || new Set()).has(s.serie));
 const chave = (curso, serie, componente, sem) => curso + '|' + serie + '|' + componente + '|' + sem;
 
 $('arquivoPdf').addEventListener('change', () => {
@@ -53,7 +56,8 @@ $('btLer').addEventListener('click', async () => {
 $('btImprimir').addEventListener('click', () => window.print());
 
 function renderTudo() {
-    const total = leitura.cursos.reduce((t, c) => t + c.series.length, 0);
+    leitura.cursos.forEach(c => { if (!escolhidas.has(c.nome)) escolhidas.set(c.nome, new Set(c.series.filter(s => s.naTurma).map(s => s.serie))); });
+    const total = leitura.cursos.reduce((t, c) => t + seriesAtivas(c).length, 0);
     $('resumoLeitura').textContent = leitura.cursos.length + ' curso(s) · ' + total + ' série(s)';
     $('resumoDetalhe').textContent = leitura.matrizes + ' matriz(es) lida(s) de ' + nomeArquivo;
 
@@ -75,9 +79,27 @@ function cursoCard(curso) {
         : 'Página ' + curso.documentos[0].pagina + ' · ' + curso.documentos[0].series + ' série(s) na matriz';
     const bloco = el('section', { className: 'mb-4' });
     bloco.append(el('div', { className: 'lt-barra' }, el('h3', { textContent: curso.nome })));
-    bloco.append(el('div', { className: 'lt-obs mb-3', textContent: origem }));
-    curso.series.forEach(serie => bloco.append(serieCard(curso, serie)));
+    bloco.append(el('div', { className: 'lt-obs mb-2', textContent: origem + (curso.cursoNovo ? ' · curso novo' : '') }));
+    bloco.append(seletorSeries(curso));
+    seriesAtivas(curso).forEach(serie => bloco.append(serieCard(curso, serie)));
     return bloco;
+}
+
+/* Caixas para escolher quais séries gerar deste curso */
+function seletorSeries(curso) {
+    const marcadas = escolhidas.get(curso.nome);
+    const linha = el('div', { className: 'd-flex flex-wrap align-items-center gap-3 mb-3 no-print' },
+        el('strong', { className: 'small', textContent: 'Séries a gerar:' }));
+    curso.series.forEach(serie => {
+        const caixa = el('input', { type: 'checkbox', className: 'form-check-input me-1', checked: marcadas.has(serie.serie) });
+        caixa.addEventListener('change', () => {
+            if (caixa.checked) marcadas.add(serie.serie); else marcadas.delete(serie.serie);
+            renderTudo();
+        });
+        linha.append(el('label', { className: 'form-check-label d-flex align-items-center small' }, caixa,
+            document.createTextNode(serie.serie + 'ª série' + (serie.naTurma ? '' : ' (não consta nas turmas)'))));
+    });
+    return linha;
 }
 
 function serieCard(curso, serie) {
@@ -157,7 +179,7 @@ function renderIndividual() {
     area.replaceChildren();
     $('secIndividual').hidden = false;
     const itens = [];
-    leitura.cursos.forEach(curso => curso.series.forEach(serie => serie.componentes.forEach(c => {
+    leitura.cursos.forEach(curso => seriesAtivas(curso).forEach(serie => serie.componentes.forEach(c => {
         [[1, c.a1], [2, c.a2]].forEach(([sem, aulas]) => {
             const nome = indicacoes.get(chave(curso.nome, serie.serie, c.nome, sem));
             if (nome && aulas) itens.push({ prof: nome, curso: curso.nome, serie: serie.serie, componente: c.nome, sem, aulas });
@@ -190,9 +212,9 @@ function renderIndividual() {
 $('btSalvar').addEventListener('click', () => {
     if (!leitura) return;
     const agora = new Date().toISOString();
-    const novas = leitura.cursos.map(curso => {
+    const novas = leitura.cursos.filter(curso => seriesAtivas(curso).length).map(curso => {
         const itens = [];
-        curso.series.forEach(serie => serie.componentes.forEach(c => itens.push({
+        seriesAtivas(curso).forEach(serie => serie.componentes.forEach(c => itens.push({
             serie: serie.serie, componente: c.nome, tipo: c.tipo, a1: c.a1, a2: c.a2,
             prof1: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 1)) || null,
             prof2: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 2)) || null,
