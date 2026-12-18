@@ -108,3 +108,42 @@ export function ativarImpressao(raiz = document) {
         cab.append(b);
     });
 }
+
+/* Linhas de um professor: cada componente com as aulas por semana de cada semestre em que ele leciona */
+export function linhasDoProfessor(itens, nome) {
+    return itens
+        .map(i => ({
+            curso: i.curso || '',
+            serie: i.serie,
+            componente: i.componente,
+            a1: profDoSemestre(i, 1) === nome ? (i.a1 || 0) : 0,
+            a2: profDoSemestre(i, 2) === nome ? (i.a2 || 0) : 0,
+        }))
+        .filter(r => r.a1 || r.a2)
+        .sort((a, b) => a.serie - b.serie || a.componente.localeCompare(b.componente, 'pt-BR'));
+}
+
+/* Quadro da carga horária definitiva do professor (modelo da escola), com o nome dele */
+export function cartaoModelo(nome, linhas) {
+    const comps = [...new Set(linhas.map(l => l.componente))];
+    const titulo = 'CARGA HORÁRIA DEFINITIVA - ' + (comps.join(' / ') || 'SEM COMPONENTE').toUpperCase();
+    const t1 = linhas.reduce((t, l) => t + l.a1, 0);
+    const t2 = linhas.reduce((t, l) => t + l.a2, 0);
+    const traco = v => (v ? v : '-');
+    const corpo = el('tbody', {}, ...linhas.map(l => el('tr', {},
+        el('td', { className: 'cm-turma' }, el('div', { textContent: l.serie + 'ª SÉRIE' }), l.curso ? el('small', { textContent: l.curso }) : ''),
+        el('td', { className: 'cm-ch', textContent: traco(l.a1) }),
+        el('td', { textContent: l.a1 ? l.componente : '-' }),
+        el('td', { className: 'cm-ch', textContent: traco(l.a2) }),
+        el('td', { textContent: l.a2 ? l.componente : '-' }))));
+    const rodape = el('tfoot', {}, el('tr', { className: 'cm-total' },
+        el('td', { textContent: 'TOTAL' }), el('td', { className: 'cm-ch', textContent: t1 }), el('td', {}),
+        el('td', { className: 'cm-ch', textContent: t2 }), el('td', {})));
+    const cabeca = el('thead', {},
+        el('tr', {}, el('th', { rowSpan: 2, textContent: 'TURMA' }), el('th', { colSpan: 2, textContent: '1º SEMESTRE' }), el('th', { colSpan: 2, textContent: '2º SEMESTRE' })),
+        el('tr', {}, el('th', { className: 'cm-ch', textContent: 'CH' }), el('th', { textContent: 'DISCIPLINA' }), el('th', { className: 'cm-ch', textContent: 'CH' }), el('th', { textContent: 'DISCIPLINA' })));
+    return el('div', { className: 'cm-doc' },
+        el('h4', { textContent: titulo }),
+        el('div', { className: 'cm-prof', textContent: 'PROFESSOR(A): ' + nome.toUpperCase() }),
+        el('table', { className: 'cm-tabela' }, cabeca, corpo, rodape));
+}

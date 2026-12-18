@@ -1,7 +1,7 @@
 /* Gerar lotação · lê as matrizes (um PDF com vários cursos), mostra tudo numa página e salva as lotações neste navegador. */
 import * as pdfjs from '../vendor/pdfjs/pdf.js';
 import { lerPaginasDoPdf, interpretarDocumento } from './lotacao_pdf.js?v=5';
-import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, porProfessor, tabelaPorSemestre, botaoImprimirCartao } from './sistema.js?v=5';
+import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, linhasDoProfessor, cartaoModelo, botaoImprimirCartao } from './sistema.js?v=5';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.js', import.meta.url).href;
 
@@ -13,6 +13,26 @@ let nomeArquivo = '';
 /* "curso|série|componente|semestre" -> nome do professor */
 const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || '[]'));
 const salvarRascunho = () => localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify([...indicacoes]));
+/* linhas inseridas à mão, por curso e série: { nome, a1, a2, p1, p2 } */
+const manuais = new Map();
+const manuaisDe = (curso, serie) => { const k = curso.nome + '|' + serie; if (!manuais.has(k)) manuais.set(k, []); return manuais.get(k); };
+
+/* todos os itens que vão para a lotação: componentes da matriz (séries marcadas) + linhas inseridas */
+function itensDo(curso) {
+    const itens = [];
+    seriesAtivas(curso).forEach(serie => {
+        serie.componentes.forEach(c => itens.push({
+            curso: curso.nome, serie: serie.serie, componente: c.nome, tipo: c.tipo, a1: c.a1, a2: c.a2,
+            prof1: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 1)) || null,
+            prof2: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 2)) || null,
+        }));
+        manuaisDe(curso, serie.serie).forEach(m => {
+            if (m.nome && (m.a1 || m.a2)) itens.push({ curso: curso.nome, serie: serie.serie, componente: m.nome, tipo: 'manual', a1: m.a1 || 0, a2: m.a2 || 0, prof1: m.p1 || null, prof2: m.p2 || null });
+        });
+    });
+    return itens;
+}
+
 /* séries que serão geradas, por curso (marcadas conforme o cabeçalho "TURMAS INICIADAS EM" da matriz) */
 const escolhidas = new Map();
 const seriesAtivas = curso => curso.series.filter(s => (escolhidas.get(curso.nome) || new Set()).has(s.serie));
@@ -105,9 +125,11 @@ function seletorSeries(curso) {
 function serieCard(curso, serie) {
     const tot1 = serie.componentes.reduce((t, c) => t + c.a1, 0);
     const tot2 = serie.componentes.reduce((t, c) => t + c.a2, 0);
-    const linhas = serie.componentes.map(c => linhaComponente(curso, serie, c));
+    const linhas = [...serie.componentes.map(c => linhaComponente(curso, serie, c)), ...manuaisDe(curso, serie.serie).map(m => linhaManual(curso, serie, m))];
     const corpo = el('tbody', {}, ...(linhas.length ? linhas : [tabelaVazia(6)]));
     const tabela = el('table', { className: 'table table-sm align-middle mb-0' }, cabecalhoTabela(), corpo);
+    const inserir = el('button', { type: 'button', className: 'btn btn-outline-success btn-sm mt-2 no-print', innerHTML: '<i class="bi bi-plus-lg me-1"></i>Inserir linha' });
+    inserir.addEventListener('click', () => { manuaisDe(curso, serie.serie).push({ nome: '', a1: 0, a2: 0, p1: '', p2: '' }); renderTudo(); });
 
     const cartao = el('div', { className: 'lt-prof' });
     cartao.append(el('div', { className: 'lt-prof-cab' },
@@ -116,8 +138,41 @@ function serieCard(curso, serie) {
     if (!serie.conferido) {
         cartao.append(el('div', { className: 'lt-aviso lt-alerta mb-2', textContent: 'Atenção: a soma não bate com os subtotais desta série. Confira a matriz original.' }));
     }
-    cartao.append(el('div', { className: 'table-responsive' }, tabela));
+    cartao.append(el('div', { className: 'table-responsive' }, tabela), inserir);
     return cartao;
+}
+
+/* Linha inserida à mão: componente, aulas por semana e professor de cada semestre */
+function linhaManual(curso, serie, m) {
+    const nome = el('input', { type: 'text', className: 'form-control form-control-sm', placeholder: 'Nome do componente', value: m.nome, maxLength: 160 });
+    nome.addEventListener('input', () => { m.nome = nome.value.trim(); renderIndividual(); });
+    const numero = (campo) => {
+        const i = el('input', { type: 'number', min: 0, max: 99, className: 'form-control form-control-sm text-center', value: m[campo] || '' });
+        i.style.width = '76px';
+        i.addEventListener('input', () => { m[campo] = Math.max(0, Math.min(99, Number(i.value) || 0)); renderIndividual(); });
+        return i;
+    };
+    const professor = (campo) => {
+        const sel = el('select', { className: 'form-select form-select-sm' });
+        sel.append(el('option', { value: '', textContent: '— indicar —' }));
+        [...new Set([...lerProfs(), m[campo]].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(n => sel.append(el('option', { value: n, textContent: n })));
+        sel.value = m[campo] || '';
+        sel.addEventListener('change', () => { m[campo] = sel.value; renderIndividual(); });
+        return sel;
+    };
+    const remover = el('button', { type: 'button', className: 'btn btn-link btn-sm text-danger p-0 mt-1', textContent: 'remover linha' });
+    remover.addEventListener('click', () => {
+        const lista = manuaisDe(curso, serie.serie);
+        lista.splice(lista.indexOf(m), 1);
+        renderTudo();
+    });
+    return el('tr', {},
+        el('td', {}, nome, remover),
+        el('td', {}, el('span', { className: 'lt-tag lt-tec', textContent: 'Manual' })),
+        el('td', { className: 'text-center' }, numero('a1')),
+        el('td', { className: 'text-center' }, numero('a2')),
+        el('td', {}, professor('p1')),
+        el('td', {}, professor('p2')));
 }
 
 function cabecalhoTabela() {
@@ -178,32 +233,16 @@ function renderIndividual() {
     const area = $('individual');
     area.replaceChildren();
     $('secIndividual').hidden = false;
-    const itens = [];
-    leitura.cursos.forEach(curso => seriesAtivas(curso).forEach(serie => serie.componentes.forEach(c => {
-        [[1, c.a1], [2, c.a2]].forEach(([sem, aulas]) => {
-            const nome = indicacoes.get(chave(curso.nome, serie.serie, c.nome, sem));
-            if (nome && aulas) itens.push({ prof: nome, curso: curso.nome, serie: serie.serie, componente: c.nome, sem, aulas });
-        });
-    })));
-    if (!itens.length) {
+    const itens = leitura.cursos.flatMap(curso => itensDo(curso));
+    const nomes = [...new Set(itens.flatMap(i => [i.prof1, i.prof2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    if (!nomes.length) {
         area.append(el('p', { className: 'lt-obs mb-0', textContent: 'Nenhum professor indicado ainda. Escolha os professores nas tabelas acima.' }));
         return;
     }
-    const porProf = new Map();
-    itens.forEach(i => { if (!porProf.has(i.prof)) porProf.set(i.prof, []); porProf.get(i.prof).push(i); });
-    [...porProf.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, lista]) => {
-        const t1 = lista.filter(i => i.sem === 1).reduce((t, i) => t + i.aulas, 0);
-        const t2 = lista.filter(i => i.sem === 2).reduce((t, i) => t + i.aulas, 0);
-        const cartao = el('div', { className: 'lt-prof cartao-imprimivel' });
-        cartao.append(el('div', { className: 'lt-prof-cab' }, el('h4', { textContent: nome }),
-            el('small', { className: 'lt-obs', textContent: 'Total por semana: ' + t1 + ' aulas (1º sem) · ' + t2 + ' (2º sem)' }), botaoImprimirCartao(cartao)));
-        cartao.append(
-            el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
-                el('thead', {}, el('tr', {}, el('th', { textContent: 'Curso' }), el('th', { textContent: 'Série' }), el('th', { textContent: 'Componente' }),
-                    el('th', { className: 'text-center', textContent: 'Semestre' }), el('th', { className: 'text-center', textContent: 'Aulas/sem' }))),
-                el('tbody', {}, ...lista.map(i => el('tr', {},
-                    el('td', { textContent: i.curso }), el('td', { textContent: i.serie + 'ª' }), el('td', { textContent: i.componente }),
-                    el('td', { className: 'text-center', textContent: i.sem + 'º' }), el('td', { className: 'text-center fw-bold', textContent: i.aulas })))))));
+    nomes.forEach(nome => {
+        const cartao = el('div', { className: 'mb-4 cartao-imprimivel' });
+        cartao.append(el('div', { className: 'd-flex justify-content-end mb-2' }, botaoImprimirCartao(cartao)));
+        cartao.append(cartaoModelo(nome, linhasDoProfessor(itens, nome)));
         area.append(cartao);
     });
 }
@@ -213,12 +252,7 @@ $('btSalvar').addEventListener('click', () => {
     if (!leitura) return;
     const agora = new Date().toISOString();
     const novas = leitura.cursos.filter(curso => seriesAtivas(curso).length).map(curso => {
-        const itens = [];
-        seriesAtivas(curso).forEach(serie => serie.componentes.forEach(c => itens.push({
-            serie: serie.serie, componente: c.nome, tipo: c.tipo, a1: c.a1, a2: c.a2,
-            prof1: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 1)) || null,
-            prof2: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 2)) || null,
-        })));
+        const itens = itensDo(curso).map(({ curso: _c, ...resto }) => resto);
         return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), curso: curso.nome, fonte: nomeArquivo, criado_em: agora, itens };
     });
     try {

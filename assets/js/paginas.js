@@ -1,5 +1,5 @@
 /* Início, Professores e Lotações geradas. */
-import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre, ativarImpressao } from './sistema.js?v=5';
+import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, linhasDoProfessor, cartaoModelo, ativarImpressao } from './sistema.js?v=5';
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
@@ -58,20 +58,15 @@ if ($('listaProfs')) {
         corpo.replaceChildren();
         const partes = [];
         lerLots().forEach(lot => {
-            const linhas = porProfessor(lot).get(nome);
-            if (linhas) partes.push({ lot, linhas });
+            const linhas = linhasDoProfessor(lot.itens.map(i => ({ ...i, curso: lot.curso })), nome);
+            if (linhas.length) partes.push({ lot, linhas });
         });
         if (!partes.length) { corpo.append(el('p', { className: 'lt-obs mb-0', textContent: 'Ainda não aparece em nenhuma lotação salva.' })); return; }
         partes.forEach(({ lot, linhas }) => {
-            const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
-            const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
             corpo.append(el('div', { className: 'mb-3 cartao-imprimivel' },
-                el('div', { className: 'lt-prof-cab' },
-                    el('strong', { textContent: lot.curso }),
-                    el('small', { className: 'lt-obs', textContent: 'Salva em ' + dataCurta(lot.criado_em) + ' · ' + t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
-                tabelaPorSemestre(linhas)));
+                el('div', { className: 'mb-1 small lt-obs', textContent: lot.curso + ' · salva em ' + dataCurta(lot.criado_em) }),
+                cartaoModelo(nome, linhas)));
         });
-        ativarImpressao(area);
         ativarImpressao(corpo);
     };
     desenhar();
@@ -105,14 +100,14 @@ if ($('listaLots')) {
         $('subLot').textContent = 'Salva em ' + dataCurta(lot.criado_em) + (lot.fonte ? ' · ' + lot.fonte : '');
         const area = $('porProfLot');
         area.replaceChildren();
-        [...porProfessor(lot).entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, linhas]) => {
-            const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
-            const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
-            area.append(el('section', { className: 'lt-card mb-3 cartao-imprimivel' },
-                el('div', { className: 'lt-prof-cab' }, el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
-                    el('small', { className: 'lt-obs', textContent: t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
-                tabelaPorSemestre(linhas)));
+        const nomes = [...new Set(lot.itens.flatMap(i => [i.prof1 ?? i.professor, i.prof2 ?? i.professor]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        nomes.forEach(nome => {
+            const linhas = linhasDoProfessor(lot.itens.map(i => ({ ...i, curso: lot.curso })), nome);
+            const cartao = el('div', { className: 'mb-4 cartao-imprimivel' });
+            cartao.append(cartaoModelo(nome, linhas));
+            area.append(cartao);
         });
+        ativarImpressao(area);
         $('btExcluirLot').onclick = () => {
             if (!confirm('Excluir esta lotação salva neste navegador?')) return;
             gravarLots(lerLots().filter(l => l.id !== lot.id));
