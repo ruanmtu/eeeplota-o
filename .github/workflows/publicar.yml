@@ -32,7 +32,7 @@ jobs:
           set -e
           lftp -u "$U","$P" -e "set ftp:ssl-allow no; set net:max-retries 5; set net:timeout 30; set ftp:passive-mode yes; \
             mkdir -fp '$D'; cd '$D'; \
-            mirror -R --only-newer --parallel=2 --verbose \
+            mirror -R --only-newer --parallel=4 --verbose \
               --exclude-glob .git --exclude-glob .github --exclude-glob LEIA-ME.md \
               --exclude-glob dados --exclude-glob config.php \
               --exclude-glob '*.png' --exclude-glob '*.jpg' --exclude-glob '*.jpeg' --exclude-glob '*.gif' \
