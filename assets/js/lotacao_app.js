@@ -12,26 +12,22 @@ const el = (tag, props = {}, ...filhos) => {
     return n;
 };
 const TIPO = { base_comum: ['Base comum', 'lt-base'], tecnica: ['Técnica', 'lt-tec'], diversificada: ['Diversificada', 'lt-div'] };
-const CHAVE_PROFS = 'lotacao.professores';
 const CHAVE_INDICA = 'lotacao.indicacoes';
 
 let leitura = null;       // matriz lida do PDF (fica só nesta página)
 let nomeArquivo = '';
 const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_INDICA) || '[]'));   // "série|componente" -> professor
 
+/* Professores cadastrados no sistema da escola. Ainda não ligado ao banco: a lista chega por professores.php (próximo passo). */
+let cadastroProfessores = [];
 function professores() {
-    return $('txtProfs').value.split('\n').map(s => s.trim()).filter(Boolean);
+    return cadastroProfessores;
 }
 
 function salvarIndicacoes() {
     localStorage.setItem(CHAVE_INDICA, JSON.stringify([...indicacoes]));
 }
 
-$('txtProfs').value = localStorage.getItem(CHAVE_PROFS) || '';
-$('txtProfs').addEventListener('input', () => {
-    localStorage.setItem(CHAVE_PROFS, $('txtProfs').value);
-    if (leitura) atualizar();
-});
 
 $('arquivoPdf').addEventListener('change', () => {
     const ok = !!$('arquivoPdf').files[0];
