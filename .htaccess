@@ -1,3 +1,7 @@
-# Site estático da lotação: sem PHP e sem banco de dados.
+# Sistema de lotação: página inicial em PHP e proteção de pastas e arquivos internos.
 Options -Indexes
-DirectoryIndex index.html
+DirectoryIndex index.php
+
+<FilesMatch "\.(sql|md|txt|log|ini|sh|bak)$">
+    Require all denied
+</FilesMatch>

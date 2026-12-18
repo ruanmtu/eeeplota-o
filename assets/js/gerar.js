@@ -1,8 +1,12 @@
-/* Lotação por PDF · carga horária semanal por série (turma) e lotação individual dos professores. */
+/* Gerar lotação · lê a matriz no navegador, escolhe os professores e salva a lotação no sistema. */
 import * as pdfjs from '../vendor/pdfjs/pdf.js';
 import { interpretarItens, lerItensDoPdf } from './lotacao_pdf.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.js', import.meta.url).href;
+
+const CFG = window.LOT || { professores: [], csrf: '' };
+const PROF_NOME = new Map(CFG.professores.map(p => [String(p.id), p.nome]));
+const CHAVE_RASCUNHO = 'lotacao.rascunho';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => {
@@ -12,22 +16,15 @@ const el = (tag, props = {}, ...filhos) => {
     return n;
 };
 const TIPO = { base_comum: ['Base comum', 'lt-base'], tecnica: ['Técnica', 'lt-tec'], diversificada: ['Diversificada', 'lt-div'] };
-const CHAVE_INDICA = 'lotacao.indicacoes';
 
-let leitura = null;       // matriz lida do PDF (fica só nesta página)
+let leitura = null;
 let nomeArquivo = '';
-const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_INDICA) || '[]'));   // "série|componente" -> professor
+/* "série|componente" -> id do professor (texto) */
+const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || '[]'));
 
-/* Professores cadastrados no sistema da escola. Ainda não ligado ao banco: a lista chega por professores.php (próximo passo). */
-let cadastroProfessores = [];
-function professores() {
-    return cadastroProfessores;
+function salvarRascunho() {
+    localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify([...indicacoes]));
 }
-
-function salvarIndicacoes() {
-    localStorage.setItem(CHAVE_INDICA, JSON.stringify([...indicacoes]));
-}
-
 
 $('arquivoPdf').addEventListener('change', () => {
     const ok = !!$('arquivoPdf').files[0];
@@ -52,6 +49,8 @@ $('btLer').addEventListener('click', async () => {
         if (!$('inpCurso').value.trim()) $('inpCurso').value = leitura.curso;
         $('vazio').hidden = true;
         $('resultado').hidden = false;
+        $('avisoSalvar').textContent = '';
+        $('btSalvar').disabled = false;
         atualizar();
     } catch (erro) {
         leitura = null;
@@ -89,7 +88,7 @@ function atualizar() {
     const conf = $('conferencia');
     conf.className = 'lt-aviso mb-3 ' + (leitura.divergencias.length ? 'lt-alerta' : 'lt-ok');
     conf.textContent = leitura.divergencias.length
-        ? 'Atenção: a soma das linhas não bate com os subtotais do PDF (' + leitura.divergencias.length + ' diferença(s)). Confira a tabela original antes de usar. ' + leitura.divergencias.slice(0, 3).join(' · ')
+        ? 'Atenção: a soma das linhas não bate com os subtotais do PDF (' + leitura.divergencias.length + ' diferença(s)). Confira a tabela original antes de salvar. ' + leitura.divergencias.slice(0, 3).join(' · ')
         : 'Conferido: a soma das aulas por semana bate com os subtotais impressos no PDF.';
 
     const semTxt = semestres.length === 2 ? '1º e 2º semestres' : semestres[0] + 'º semestre';
@@ -125,21 +124,20 @@ function renderTabela(lista, semestres, totais) {
         ...totais.map(t => el('th', { className: 'text-center', textContent: t }))));
 }
 
-/* Escolha do professor de cada componente da série */
+/* Escolha do professor de cada componente da série (professores vindos do cadastro da escola) */
 function renderLotacao(lista, serie) {
     const corpo = $('corpoLotacao');
     corpo.replaceChildren();
-    const nomes = professores();
     lista.forEach(({ c, aulas }) => {
         const chave = serie + '|' + c.nome;
         const sel = el('select', { className: 'form-select form-select-sm' });
         sel.setAttribute('aria-label', 'Professor responsável por ' + c.nome);
         sel.append(el('option', { value: '', textContent: '— indicar —' }));
-        [...new Set([...nomes, indicacoes.get(chave)].filter(Boolean))].forEach(n => sel.append(el('option', { value: n, textContent: n })));
+        CFG.professores.forEach(p => sel.append(el('option', { value: String(p.id), textContent: p.nome })));
         sel.value = indicacoes.get(chave) || '';
         sel.addEventListener('change', () => {
             if (sel.value) indicacoes.set(chave, sel.value); else indicacoes.delete(chave);
-            salvarIndicacoes();
+            salvarRascunho();
             atualizar();
         });
         corpo.append(el('tr', {}, el('td', { textContent: c.nome }),
@@ -151,18 +149,18 @@ function renderLotacao(lista, serie) {
     $('resumoProf').textContent = indicadas + ' de ' + lista.length + ' componentes com professor indicado nesta série.';
 }
 
-/* Lotação individual: uma tabela por professor, com todas as séries que ele assumiu */
+/* Lotação individual: uma tabela por professor, com todas as séries */
 function renderIndividual() {
     const porProf = new Map();
-    for (const [chave, prof] of indicacoes) {
+    for (const [chave, profId] of indicacoes) {
         const [serieTxt, nome] = chave.split('|');
         const serie = Number(serieTxt);
         const c = leitura.componentes.find(x => x.nome === nome);
         if (!c) continue;
         const aulas = [1, 2].map(s => aulasSemana(c, serie, s));
         if (aulas.every(a => a === 0)) continue;
-        if (!porProf.has(prof)) porProf.set(prof, []);
-        porProf.get(prof).push({ serie, nome, aulas, tipo: c.tipo });
+        if (!porProf.has(profId)) porProf.set(profId, []);
+        porProf.get(profId).push({ serie, nome, aulas });
     }
 
     const area = $('individual');
@@ -172,25 +170,58 @@ function renderIndividual() {
         return;
     }
 
-    [...porProf.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([prof, itens]) => {
+    [...porProf.entries()].sort((a, b) => (PROF_NOME.get(a[0]) || '').localeCompare(PROF_NOME.get(b[0]) || '', 'pt-BR')).forEach(([profId, itens]) => {
         itens.sort((a, b) => a.serie - b.serie || a.nome.localeCompare(b.nome, 'pt-BR'));
         const tot = [0, 0];
         itens.forEach(i => { tot[0] += i.aulas[0]; tot[1] += i.aulas[1]; });
         const cartao = el('div', { className: 'lt-prof' },
             el('div', { className: 'lt-prof-cab' },
-                el('h4', { textContent: prof }),
+                el('h4', { textContent: PROF_NOME.get(profId) || 'Professor' }),
                 el('small', { className: 'lt-obs', textContent: 'Total por semana: ' + tot[0] + ' aulas (1º sem) · ' + tot[1] + ' aulas (2º sem)' })));
-        const tabela = el('table', { className: 'table table-sm align-middle mb-0' },
-            el('thead', {}, el('tr', {}, el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
-                el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }), el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }))));
         const corpo = el('tbody');
         itens.forEach(i => corpo.append(el('tr', {},
             el('td', { textContent: i.serie + 'ª série' }),
             el('td', { textContent: i.nome }),
             el('td', { className: 'text-center', textContent: i.aulas[0] || '—' }),
             el('td', { className: 'text-center', textContent: i.aulas[1] || '—' }))));
-        tabela.append(corpo);
-        cartao.append(el('div', { className: 'table-responsive' }, tabela));
+        cartao.append(el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
+            el('thead', {}, el('tr', {}, el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
+                el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }), el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }))),
+            corpo)));
         area.append(cartao);
     });
 }
+
+/* Salvar: grava todas as séries com aulas e o professor indicado de cada componente */
+$('btSalvar').addEventListener('click', async () => {
+    if (!leitura) return;
+    const itens = [];
+    for (const c of leitura.componentes) {
+        for (const serie of [1, 2, 3]) {
+            const a1 = aulasSemana(c, serie, 1), a2 = aulasSemana(c, serie, 2);
+            if (!a1 && !a2) continue;
+            const profId = indicacoes.get(serie + '|' + c.nome) || null;
+            itens.push({ serie, componente: c.nome, tipo: c.tipo, aulas_sem_1: a1, aulas_sem_2: a2, professor_id: profId ? Number(profId) : null });
+        }
+    }
+    const bt = $('btSalvar');
+    bt.disabled = true;
+    $('avisoSalvar').textContent = 'Salvando…';
+    try {
+        const resp = await fetch('api/salvar.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF': CFG.csrf },
+            body: JSON.stringify({ curso: $('inpCurso').value.trim() || leitura.curso, fonte_pdf: nomeArquivo, itens }),
+        });
+        const r = await resp.json().catch(() => ({ ok: false, erro: 'Resposta inválida do servidor.' }));
+        if (!resp.ok || !r.ok) throw new Error(r.erro || 'Não consegui salvar.');
+        $('avisoSalvar').innerHTML = '';
+        $('avisoSalvar').append(el('span', { className: 'text-success fw-bold', textContent: 'Lotação salva. ' }),
+            el('a', { href: 'lotacao.php?id=' + r.id, textContent: 'Abrir a lotação salva' }));
+    } catch (erro) {
+        $('avisoSalvar').textContent = erro.message;
+        $('avisoSalvar').className = 'lt-erro';
+    } finally {
+        bt.disabled = false;
+    }
+});
