@@ -111,3 +111,6 @@ body.imprimindo-um .alvo-impressao { break-inside: avoid; }
 .cm-tabela thead th.cm-ch, .cm-tabela thead th:nth-child(3) { background: #ffff00; }
 .cm-tabela .cm-total td { background: #ffff00; font-weight: 700; }
 @media print { .cm-doc { padding: 0; } }
+
+/* Impressão com cores: o quadro do professor mantém o amarelo, o salmão e o verde */
+.cm-doc, .cm-doc * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
