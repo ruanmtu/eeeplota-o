@@ -122,41 +122,6 @@ export function interpretarItens(itens) {
   };
 }
 
-/** Monta o JSON final para a série e semestres escolhidos (ex.: serie=1, semestres=[1,2]) */
-export function montarLotacao(resultado, { serie, semestres, fonte }) {
-  const idxs = [];                                   // índices das colunas S/T da série e semestres pedidos
-  resultado.colunas.forEach((c, k) => { if (c.serie === serie && semestres.includes(c.semestre)) idxs.push(k); });
-  const pares = [...new Set(idxs.map(k => Math.floor(k / 2)))];   // pares (S,T) de cada semestre
-  const disciplinas = [];
-  for (const c of resultado.componentes) {
-    const sems = pares.map(p => {
-      const S = c.valores[p * 2], T = c.valores[p * 2 + 1];
-      const sem = resultado.colunas[p * 2].semestre;
-      return S || T ? { semestre: sem, aulas_semana: S, horas_aula: T } : null;
-    }).filter(Boolean);
-    if (sems.length === 0) continue;
-    disciplinas.push({
-      nome: c.nome,
-      tipo: c.tipo,
-      semestres: sems.sort((a, b) => a.semestre - b.semestre),
-      horas_aula_total: sems.reduce((s, x) => s + x.horas_aula, 0),
-    });
-  }
-  const porSemestre = semestres.slice().sort().map(sem => {
-    const sel = disciplinas.flatMap(d => d.semestres.filter(x => x.semestre === sem));
-    return { semestre: sem, aulas_semana: sel.reduce((s, x) => s + x.aulas_semana, 0), horas_aula: sel.reduce((s, x) => s + x.horas_aula, 0) };
-  });
-  return {
-    curso: resultado.curso,
-    fonte_pdf: fonte,
-    serie,
-    semestres: semestres.slice().sort(),
-    conferencia: resultado.divergencias.length ? { ok: false, divergencias: resultado.divergencias } : { ok: true, divergencias: [] },
-    totais: { por_semestre: porSemestre, horas_aula_total: porSemestre.reduce((s, x) => s + x.horas_aula, 0) },
-    disciplinas,
-  };
-}
-
 /** Lê o PDF no navegador (pdf.js) e devolve os itens de texto da página 1 */
 export async function lerItensDoPdf(pdfjs, dados) {
   const doc = await pdfjs.getDocument({ data: dados, isEvalSupported: false }).promise;

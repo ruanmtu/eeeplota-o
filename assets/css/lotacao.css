@@ -37,3 +37,16 @@ pre.lt-json { background: var(--verde-noite, #062a14); color: #d8f3df; border-ra
 .lt-rodape { background: var(--verde-noite, #062a14); color: #cfe3d4; padding: 20px 0; margin-top: 24px; font-size: .9rem; text-align: center; }
 
 @media (max-width: 767px) { .lt-topo-linha small { display: none; } .lt-principal { padding-top: 20px; } }
+
+/* Lotação individual */
+.lt-prof { border: 1px solid var(--linha, #e3e9e4); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; background: #fff; break-inside: avoid; }
+.lt-prof-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.lt-prof-cab h4 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--verde-escuro, #0b4a20); margin: 0; }
+
+/* Impressão: só a lotação individual */
+@media print {
+    .no-print, .lt-topo, .lt-rodape { display: none !important; }
+    body { background: #fff; }
+    .lt-card { border: 0; box-shadow: none; padding: 0; }
+    .lt-prof { border: 1px solid #999; }
+}

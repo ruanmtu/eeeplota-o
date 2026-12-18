@@ -24,19 +24,19 @@
 </header>
 
 <main class="lt-largura lt-principal">
-    <section class="lt-intro">
+    <section class="lt-intro no-print">
         <h1>Lotação dos professores</h1>
-        <p>Envie a matriz curricular em PDF, escolha a série e o semestre e veja as disciplinas com aulas por semana e horas-aula. Depois, indique o professor responsável por cada disciplina.</p>
+        <p>Envie a matriz curricular em PDF. O sistema mostra quantas aulas por semana cada componente tem em cada série. Depois, escolha o professor de cada componente e veja a lotação individual de cada professor.</p>
     </section>
 
     <div class="row g-4">
-        <div class="col-lg-4">
+        <div class="col-lg-4 no-print">
             <form class="lt-card" id="formLotacao" onsubmit="return false">
                 <div class="lt-passo"><span class="lt-n">1</span>PDF da matriz</div>
                 <input class="form-control mb-1" type="file" id="arquivoPdf" accept="application/pdf,.pdf">
                 <small class="lt-obs d-block mb-3">A leitura acontece no seu navegador. O PDF não é enviado para nenhum servidor.</small>
 
-                <div class="lt-passo"><span class="lt-n">2</span>Série</div>
+                <div class="lt-passo"><span class="lt-n">2</span>Série (turma)</div>
                 <select class="form-select mb-3" id="selSerie" disabled>
                     <option value="1">1ª série</option>
                     <option value="2">2ª série</option>
@@ -59,9 +59,9 @@
             </form>
 
             <div class="lt-card mt-4">
-                <div class="lt-passo"><span class="lt-n">5</span>Professores</div>
-                <label class="form-label small lt-obs" for="txtProfs">Um nome por linha. Eles aparecem nas opções de lotação e ficam salvos neste navegador.</label>
-                <textarea class="form-control" id="txtProfs" rows="7" placeholder="Maria Silva&#10;João Souza"></textarea>
+                <div class="lt-passo"><span class="lt-n">5</span>Professores cadastrados</div>
+                <label class="form-label small lt-obs" for="txtProfs">Um nome por linha. Eles aparecem para escolher na lotação e ficam salvos neste navegador.</label>
+                <textarea class="form-control" id="txtProfs" rows="8" placeholder="Maria Silva&#10;João Souza"></textarea>
             </div>
         </div>
 
@@ -75,19 +75,16 @@
                 </div>
 
                 <div id="resultado" hidden>
-                    <div id="conferencia" class="lt-aviso mb-3"></div>
+                    <div id="conferencia" class="lt-aviso mb-3 no-print"></div>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
                             <h2 class="h5 mb-1" id="tituloRes"></h2>
                             <small class="lt-obs" id="subRes"></small>
                         </div>
-                        <button class="btn btn-success btn-sm" type="button" id="btBaixar">
-                            <i class="bi bi-download me-1"></i>Baixar JSON
-                        </button>
                     </div>
 
-                    <h3 class="lt-subtitulo">Disciplinas e carga horária</h3>
+                    <h3 class="lt-subtitulo">Carga horária semanal da turma</h3>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
                             <thead id="cabTabela"></thead>
@@ -96,29 +93,32 @@
                         </table>
                     </div>
 
-                    <section class="lt-lotacao" id="secLotacao">
-                        <h3 class="lt-subtitulo">Lotação dos professores</h3>
-                        <p class="lt-obs mb-3">Indique o professor responsável por cada disciplina desta série.</p>
+                    <section class="lt-lotacao no-print" id="secLotacao">
+                        <h3 class="lt-subtitulo">Escolha o professor de cada componente</h3>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle">
-                                <thead><tr><th>Disciplina</th><th class="text-center">Total h/a</th><th>Professor(a) responsável</th></tr></thead>
+                                <thead><tr><th>Componente</th><th class="text-center">Aulas/sem</th><th>Professor(a)</th></tr></thead>
                                 <tbody id="corpoLotacao"></tbody>
                             </table>
                         </div>
                         <div class="lt-obs" id="resumoProf"></div>
                     </section>
-
-                    <details class="mt-3">
-                        <summary class="lt-obs" style="cursor:pointer">Ver o JSON</summary>
-                        <pre class="lt-json mt-2" id="jsonPre"></pre>
-                    </details>
                 </div>
             </div>
+
+            <section class="lt-card mt-4" id="secIndividual" hidden>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h3 class="lt-subtitulo mb-0">Lotação individual dos professores</h3>
+                    <button class="btn btn-outline-success btn-sm no-print" type="button" id="btImprimir"><i class="bi bi-printer me-1"></i>Imprimir</button>
+                </div>
+                <p class="lt-obs mb-3">Aulas por semana de cada professor, por série e semestre.</p>
+                <div id="individual"></div>
+            </section>
         </div>
     </div>
 </main>
 
-<footer class="lt-rodape">
+<footer class="lt-rodape no-print">
     <div class="lt-largura">EEEP Venceslau Vieira Batista · Lotação por PDF</div>
 </footer>
 
