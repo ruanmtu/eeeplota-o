@@ -1,5 +1,5 @@
 /* Início, Professores e Lotações geradas. */
-import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre, ativarImpressao } from './sistema.js?v=4';
+import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre, ativarImpressao } from './sistema.js?v=5';
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
