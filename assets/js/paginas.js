@@ -1,5 +1,5 @@
 /* Início, Professores e Lotações geradas. */
-import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, tabelaItens } from './sistema.js';
+import { $, el, lerProfs, gravarProfs, lerLots, gravarLots, dataCurta, porProfessor, tabelaPorSemestre } from './sistema.js';
 
 /* ---------- Início ---------- */
 if ($('saudacao')) {
@@ -56,20 +56,20 @@ if ($('listaProfs')) {
         $('tituloVerProf').textContent = nome;
         const corpo = $('lotacaoVerProf');
         corpo.replaceChildren();
-        const linhas = [];
+        const partes = [];
         lerLots().forEach(lot => {
-            const itens = lot.itens.filter(i => i.professor === nome);
-            if (itens.length) linhas.push({ lot, itens });
+            const linhas = porProfessor(lot).get(nome);
+            if (linhas) partes.push({ lot, linhas });
         });
-        if (!linhas.length) { corpo.append(el('p', { className: 'lt-obs mb-0', textContent: 'Ainda não aparece em nenhuma lotação salva.' })); return; }
-        linhas.forEach(({ lot, itens }) => {
-            const tot1 = itens.reduce((t, i) => t + i.a1, 0);
-            const tot2 = itens.reduce((t, i) => t + i.a2, 0);
+        if (!partes.length) { corpo.append(el('p', { className: 'lt-obs mb-0', textContent: 'Ainda não aparece em nenhuma lotação salva.' })); return; }
+        partes.forEach(({ lot, linhas }) => {
+            const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
+            const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
             corpo.append(el('div', { className: 'mb-3' },
                 el('div', { className: 'lt-prof-cab' },
                     el('strong', { textContent: lot.curso }),
-                    el('small', { className: 'lt-obs', textContent: 'Salva em ' + dataCurta(lot.criado_em) + ' · ' + tot1 + ' aulas/sem (1º) · ' + tot2 + ' (2º)' })),
-                tabelaItens(itens)));
+                    el('small', { className: 'lt-obs', textContent: 'Salva em ' + dataCurta(lot.criado_em) + ' · ' + t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
+                tabelaPorSemestre(linhas)));
         });
     };
     desenhar();
@@ -87,7 +87,7 @@ if ($('listaLots')) {
         const corpo = $('corpoLots');
         corpo.replaceChildren();
         todas.forEach(lot => {
-            const profs = new Set(lot.itens.map(i => i.professor).filter(Boolean)).size;
+            const profs = [...porProfessor(lot).keys()].filter(k => k !== 'Sem professor indicado').length;
             const abrir = el('a', { className: 'btn btn-sm btn-outline-success', href: 'lotacoes.html?id=' + lot.id, textContent: 'Abrir' });
             corpo.append(el('tr', {},
                 el('td', {}, el('strong', { textContent: lot.curso }), el('div', { className: 'lt-obs', textContent: lot.fonte || '' })),
@@ -101,22 +101,15 @@ if ($('listaLots')) {
     const desenharDetalhe = lot => {
         $('tituloLot').textContent = lot.curso;
         $('subLot').textContent = 'Salva em ' + dataCurta(lot.criado_em) + (lot.fonte ? ' · ' + lot.fonte : '');
-        const grupos = new Map();
-        lot.itens.forEach(i => {
-            const chave = i.professor || 'Sem professor indicado';
-            if (!grupos.has(chave)) grupos.set(chave, []);
-            grupos.get(chave).push(i);
-        });
         const area = $('porProfLot');
         area.replaceChildren();
-        [...grupos.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, itens]) => {
-            itens.sort((a, b) => a.serie - b.serie || a.componente.localeCompare(b.componente, 'pt-BR'));
-            const t1 = itens.reduce((t, i) => t + i.a1, 0), t2 = itens.reduce((t, i) => t + i.a2, 0);
+        [...porProfessor(lot).entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, linhas]) => {
+            const t1 = linhas.filter(l => l.sem === 1).reduce((t, l) => t + l.aulas, 0);
+            const t2 = linhas.filter(l => l.sem === 2).reduce((t, l) => t + l.aulas, 0);
             area.append(el('section', { className: 'lt-card mb-3' },
-                el('div', { className: 'lt-prof-cab' },
-                    el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
+                el('div', { className: 'lt-prof-cab' }, el('h3', { className: 'lt-subtitulo mb-0', textContent: nome }),
                     el('small', { className: 'lt-obs', textContent: t1 + ' aulas/sem (1º) · ' + t2 + ' (2º)' })),
-                tabelaItens(itens)));
+                tabelaPorSemestre(linhas)));
         });
         $('btExcluirLot').onclick = () => {
             if (!confirm('Excluir esta lotação salva neste navegador?')) return;

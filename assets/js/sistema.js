@@ -40,3 +40,43 @@ export function tabelaItens(itens) {
 export function tabelaVazia(colunas) {
     return el('tr', {}, el('td', { colSpan: colunas, className: 'lt-obs', textContent: 'Nenhum componente com aulas nesta série.' }));
 }
+
+/* Professor de cada semestre de um item salvo (lotações antigas tinham um só campo: "professor") */
+export const profDoSemestre = (item, sem) => (sem === 1 ? (item.prof1 ?? item.professor) : (item.prof2 ?? item.professor)) || null;
+
+/* Agrupa a lotação por professor: cada linha é um componente num semestre, com as aulas por semana */
+export function porProfessor(lot) {
+    const mapa = new Map();
+    const pegar = (nome) => { if (!mapa.has(nome)) mapa.set(nome, []); return mapa.get(nome); };
+    lot.itens.forEach(i => {
+        [[1, i.a1], [2, i.a2]].forEach(([sem, aulas]) => {
+            if (!aulas) return;
+            const nome = profDoSemestre(i, sem) || 'Sem professor indicado';
+            pegar(nome).push({ serie: i.serie, componente: i.componente, sem, aulas });
+        });
+    });
+    return mapa;
+}
+
+/* Tabela: turma, componente, semestre e aulas por semana (com total por semestre no rodapé) */
+export function tabelaPorSemestre(linhas) {
+    const corpo = el('tbody');
+    const tot = { 1: 0, 2: 0 };
+    linhas.sort((a, b) => a.serie - b.serie || a.sem - b.sem || a.componente.localeCompare(b.componente, 'pt-BR'));
+    linhas.forEach(l => {
+        tot[l.sem] += l.aulas;
+        corpo.append(el('tr', {},
+            el('td', { textContent: l.serie + 'ª série' }),
+            el('td', { textContent: l.componente }),
+            el('td', { className: 'text-center', textContent: l.sem + 'º' }),
+            el('td', { className: 'text-center fw-bold', textContent: l.aulas })));
+    });
+    const rod = el('tfoot', {}, el('tr', { className: 'lt-total' },
+        el('th', { colSpan: 3, textContent: 'Total por semana · 1º: ' + tot[1] + ' · 2º: ' + tot[2] }),
+        el('th', {})));
+    const cabeca = el('thead', {}, el('tr', {},
+        el('th', { textContent: 'Turma' }), el('th', { textContent: 'Componente' }),
+        el('th', { className: 'text-center', textContent: 'Semestre' }),
+        el('th', { className: 'text-center', textContent: 'Aulas/sem' })));
+    return el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' }, cabeca, corpo, rod));
+}

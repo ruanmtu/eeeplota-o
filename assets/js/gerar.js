@@ -1,7 +1,7 @@
 /* Gerar lotação · lê as matrizes (um PDF com vários cursos), mostra tudo numa página e salva as lotações neste navegador. */
 import * as pdfjs from '../vendor/pdfjs/pdf.js';
 import { lerPaginasDoPdf, interpretarDocumento } from './lotacao_pdf.js';
-import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia } from './sistema.js';
+import { $, el, lerProfs, lerLots, gravarLots, tabelaVazia, porProfessor, tabelaPorSemestre } from './sistema.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.js', import.meta.url).href;
 
@@ -10,10 +10,10 @@ const TIPO = { base_comum: ['Base comum', 'lt-base'], tecnica: ['Técnica', 'lt-
 
 let leitura = null;            // { cursos, matrizes, ignoradas }
 let nomeArquivo = '';
-/* "curso|série|componente" -> nome do professor */
+/* "curso|série|componente|semestre" -> nome do professor */
 const indicacoes = new Map(JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || '[]'));
 const salvarRascunho = () => localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify([...indicacoes]));
-const chave = (curso, serie, componente) => curso + '|' + serie + '|' + componente;
+const chave = (curso, serie, componente, sem) => curso + '|' + serie + '|' + componente + '|' + sem;
 
 $('arquivoPdf').addEventListener('change', () => {
     $('btLer').disabled = !$('arquivoPdf').files[0];
@@ -84,7 +84,7 @@ function serieCard(curso, serie) {
     const tot1 = serie.componentes.reduce((t, c) => t + c.a1, 0);
     const tot2 = serie.componentes.reduce((t, c) => t + c.a2, 0);
     const linhas = serie.componentes.map(c => linhaComponente(curso, serie, c));
-    const corpo = el('tbody', {}, ...(linhas.length ? linhas : [tabelaVazia(5)]));
+    const corpo = el('tbody', {}, ...(linhas.length ? linhas : [tabelaVazia(6)]));
     const tabela = el('table', { className: 'table table-sm align-middle mb-0' }, cabecalhoTabela(), corpo);
 
     const cartao = el('div', { className: 'lt-prof' });
@@ -104,59 +104,83 @@ function cabecalhoTabela() {
         el('th', { textContent: 'Tipo' }),
         el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }),
         el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }),
-        el('th', { textContent: 'Professor(a) responsável' })));
+        el('th', { textContent: 'Professor(a) · 1º sem' }),
+        el('th', { textContent: 'Professor(a) · 2º sem' })));
 }
 
 function linhaComponente(curso, serie, c) {
     const [rotulo, classe] = TIPO[c.tipo] || TIPO.base_comum;
-    const k = chave(curso.nome, serie.serie, c.nome);
-    const sel = el('select', { className: 'form-select form-select-sm' });
-    sel.setAttribute('aria-label', 'Professor responsável por ' + c.nome);
-    sel.append(el('option', { value: '', textContent: '— indicar —' }));
-    const opcoes = new Set(lerProfs());
-    if (indicacoes.get(k)) opcoes.add(indicacoes.get(k));
-    [...opcoes].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(n => sel.append(el('option', { value: n, textContent: n })));
-    sel.value = indicacoes.get(k) || '';
-    sel.addEventListener('change', () => {
-        if (sel.value) indicacoes.set(k, sel.value); else indicacoes.delete(k);
-        salvarRascunho();
-        renderIndividual();
+    const sel1 = seletorProfessor(curso, serie, c, 1, c.a1 > 0);
+    const sel2 = seletorProfessor(curso, serie, c, 2, c.a2 > 0);
+    sel1.addEventListener('change', () => {
+        const nome = sel1.value;
+        // ao escolher o professor do 1º semestre, o 2º recebe o mesmo (e pode ser trocado depois)
+        if (nome && c.a2 > 0) {
+            sel2.value = nome;
+            indicacoes.set(chave(curso.nome, serie.serie, c.nome, 2), nome);
+        }
+        registrarEscolha(curso, serie, c, 1, sel1.value);
+        if (nome && c.a2 > 0) registrarEscolha(curso, serie, c, 2, nome);
     });
+    sel2.addEventListener('change', () => registrarEscolha(curso, serie, c, 2, sel2.value));
     return el('tr', {},
         el('td', { textContent: c.nome }),
         el('td', {}, el('span', { className: 'lt-tag ' + classe, textContent: rotulo })),
         el('td', { className: 'text-center fw-bold', textContent: c.a1 || '—' }),
         el('td', { className: 'text-center fw-bold', textContent: c.a2 || '—' }),
-        el('td', { style: 'min-width:220px' }, sel));
+        el('td', { style: 'min-width:200px' }, sel1),
+        el('td', { style: 'min-width:200px' }, sel2));
 }
 
-/* Lotação individual: todas as séries de todos os cursos, agrupadas por professor */
+function seletorProfessor(curso, serie, c, sem, ativo) {
+    const k = chave(curso.nome, serie.serie, c.nome, sem);
+    const sel = el('select', { className: 'form-select form-select-sm', disabled: !ativo });
+    sel.setAttribute('aria-label', 'Professor do ' + sem + 'º semestre · ' + c.nome);
+    sel.append(el('option', { value: '', textContent: ativo ? '— indicar —' : '—' }));
+    const opcoes = new Set(lerProfs());
+    if (indicacoes.get(k)) opcoes.add(indicacoes.get(k));
+    [...opcoes].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(n => sel.append(el('option', { value: n, textContent: n })));
+    sel.value = indicacoes.get(k) || '';
+    return sel;
+}
+
+function registrarEscolha(curso, serie, c, sem, nome) {
+    const k = chave(curso.nome, serie.serie, c.nome, sem);
+    if (nome) indicacoes.set(k, nome); else indicacoes.delete(k);
+    salvarRascunho();
+    renderIndividual();
+}
+
+/* Lotação individual: por professor, com o semestre de cada aula */
 function renderIndividual() {
-    const porProf = new Map();
-    leitura.cursos.forEach(curso => curso.series.forEach(serie => serie.componentes.forEach(c => {
-        const nome = indicacoes.get(chave(curso.nome, serie.serie, c.nome));
-        if (!nome) return;
-        if (!porProf.has(nome)) porProf.set(nome, []);
-        porProf.get(nome).push({ curso: curso.nome, serie: serie.serie, componente: c.nome, a1: c.a1, a2: c.a2 });
-    })));
     const area = $('individual');
     area.replaceChildren();
     $('secIndividual').hidden = false;
-    if (!porProf.size) {
+    const itens = [];
+    leitura.cursos.forEach(curso => curso.series.forEach(serie => serie.componentes.forEach(c => {
+        [[1, c.a1], [2, c.a2]].forEach(([sem, aulas]) => {
+            const nome = indicacoes.get(chave(curso.nome, serie.serie, c.nome, sem));
+            if (nome && aulas) itens.push({ prof: nome, curso: curso.nome, serie: serie.serie, componente: c.nome, sem, aulas });
+        });
+    })));
+    if (!itens.length) {
         area.append(el('p', { className: 'lt-obs mb-0', textContent: 'Nenhum professor indicado ainda. Escolha os professores nas tabelas acima.' }));
         return;
     }
-    [...porProf.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, itens]) => {
-        const t1 = itens.reduce((t, i) => t + i.a1, 0), t2 = itens.reduce((t, i) => t + i.a2, 0);
+    const porProf = new Map();
+    itens.forEach(i => { if (!porProf.has(i.prof)) porProf.set(i.prof, []); porProf.get(i.prof).push(i); });
+    [...porProf.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).forEach(([nome, lista]) => {
+        const t1 = lista.filter(i => i.sem === 1).reduce((t, i) => t + i.aulas, 0);
+        const t2 = lista.filter(i => i.sem === 2).reduce((t, i) => t + i.aulas, 0);
         area.append(el('div', { className: 'lt-prof' },
             el('div', { className: 'lt-prof-cab' }, el('h4', { textContent: nome }),
                 el('small', { className: 'lt-obs', textContent: 'Total por semana: ' + t1 + ' aulas (1º sem) · ' + t2 + ' (2º sem)' })),
             el('div', { className: 'table-responsive' }, el('table', { className: 'table table-sm align-middle mb-0' },
                 el('thead', {}, el('tr', {}, el('th', { textContent: 'Curso' }), el('th', { textContent: 'Série' }), el('th', { textContent: 'Componente' }),
-                    el('th', { className: 'text-center', textContent: 'Aulas/sem · 1º' }), el('th', { className: 'text-center', textContent: 'Aulas/sem · 2º' }))),
-                el('tbody', {}, ...itens.map(i => el('tr', {},
+                    el('th', { className: 'text-center', textContent: 'Semestre' }), el('th', { className: 'text-center', textContent: 'Aulas/sem' }))),
+                el('tbody', {}, ...lista.map(i => el('tr', {},
                     el('td', { textContent: i.curso }), el('td', { textContent: i.serie + 'ª' }), el('td', { textContent: i.componente }),
-                    el('td', { className: 'text-center', textContent: i.a1 || '—' }), el('td', { className: 'text-center', textContent: i.a2 || '—' }))))))));
+                    el('td', { className: 'text-center', textContent: i.sem + 'º' }), el('td', { className: 'text-center fw-bold', textContent: i.aulas }))))))));
     });
 }
 
@@ -168,7 +192,8 @@ $('btSalvar').addEventListener('click', () => {
         const itens = [];
         curso.series.forEach(serie => serie.componentes.forEach(c => itens.push({
             serie: serie.serie, componente: c.nome, tipo: c.tipo, a1: c.a1, a2: c.a2,
-            professor: indicacoes.get(chave(curso.nome, serie.serie, c.nome)) || null,
+            prof1: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 1)) || null,
+            prof2: indicacoes.get(chave(curso.nome, serie.serie, c.nome, 2)) || null,
         })));
         return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), curso: curso.nome, fonte: nomeArquivo, criado_em: agora, itens };
     });
